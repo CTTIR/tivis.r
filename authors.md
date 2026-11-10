@@ -2,7 +2,7 @@
 
 ## Authors
 
-- **R. Heller**. Author, maintainer.
+- **R. Heller**. Author, maintainer, copyright holder.
   
 
 ## Citation
