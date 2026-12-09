@@ -8,6 +8,7 @@ date-released: '2026-11-10'
 authors:
 - family-names: Heller
   given-names: R.
+  affiliation: "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"
 repository-code: https://github.com/CTTIR/tivis.r
 license: MIT
 identifiers:
