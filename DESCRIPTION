@@ -3,7 +3,7 @@ Title: Read Diaspective Vision TIVITA Hyperspectral Recordings
 Version: 0.2.0
 Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
     role = c("aut", "cre", "cph"),
-      comment = c(affiliation = "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"))
+      comment = c(affiliation = "Ulm University"))
 Description: Reads hyperspectral imaging data written by the Diaspective
     Vision 'TIVITA Suite', used for intraoperative tissue and perfusion imaging.
     Parses the binary 'SpecCube.dat' container (big-endian float32 samples in
