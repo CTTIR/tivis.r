@@ -1,8 +1,11 @@
 Package: tivis.r
 Title: Read Diaspective Vision TIVITA Hyperspectral Recordings
 Version: 0.2.0
-Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-    role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("R.", "Heller", , "raban.heller@uni-ulm.de", role = c("aut", "cre", "cph")),
+    person("Jonas", "Armbruster", role = "aut"),
+    person("Alexander", "Studier-Fischer", role = "aut")
+  )
 Description: Reads hyperspectral imaging data written by the Diaspective
     Vision 'TIVITA Suite', used for intraoperative tissue and perfusion imaging.
     Parses the binary 'SpecCube.dat' container (big-endian float32 samples in

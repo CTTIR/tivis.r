@@ -8,6 +8,10 @@ date-released: '2026-11-10'
 authors:
 - family-names: Heller
   given-names: R.
+- family-names: Armbruster
+  given-names: Jonas
+- family-names: Studier-Fischer
+  given-names: Alexander
 repository-code: https://github.com/CTTIR/tivis.r
 license: MIT
 identifiers:
