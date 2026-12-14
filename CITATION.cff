@@ -11,6 +11,8 @@ authors:
   affiliation: "Ulm University"
 - family-names: Armbruster
   given-names: Jonas
+- family-names: Anderson
+  given-names: Lars
 - family-names: Studier-Fischer
   given-names: Alexander
 repository-code: https://github.com/CTTIR/tivis.r

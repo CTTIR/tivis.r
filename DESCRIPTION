@@ -5,6 +5,7 @@ Authors@R: c(
     person("R.", "Heller", , "raban.heller@uni-ulm.de", role = c("aut", "cre", "cph"),
       comment = c(affiliation = "Ulm University")),
     person("Jonas", "Armbruster", role = "aut"),
+    person("Lars", "Anderson", role = "aut"),
     person("Alexander", "Studier-Fischer", role = "aut")
   )
 Description: Reads hyperspectral imaging data written by the Diaspective
