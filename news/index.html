@@ -51,9 +51,10 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="tivisr-development-version">tivis.r (development version)<a class="anchor" aria-label="anchor" href="#tivisr-development-version"></a></h2>
-<ul><li>Use <code><a href="../reference/tivis_profile.html">tivis_profile()</a></code> and <code><a href="../reference/tivis_profile.html">tivis_read_window()</a></code> for evidence-aware, bounded reads in storage or explicitly declared display space. Native values and their locations are preserved. <code><a href="../reference/tivis_profile.html">tivis_map_windows()</a></code> walks tiles without a whole-cube allocation.</li>
-<li>
-<code><a href="../reference/tivis_manifest.html">tivis_manifest()</a></code> and <code><a href="../reference/tivis_manifest.html">tivis_with_record()</a></code> separate occurrences from content, retain original log evidence and inspect optional ZIP members. Manifests may contain sensitive metadata and are for local use.</li>
+<ul><li><p><code><a href="../reference/tivis_numeric_support.html">tivis_numeric_support()</a></code> separates finite stored samples from acquisition warnings and unavailable pixel quality. Conflicting or malformed logs leave finite support unresolved. No physical scale is inferred.</p></li>
+<li><p>New manifests and windows carry a metadata SHA-256 digest so readers can detect a changed or removed log independently of cube identity.</p></li>
+<li><p>Use <code><a href="../reference/tivis_profile.html">tivis_profile()</a></code> and <code><a href="../reference/tivis_profile.html">tivis_read_window()</a></code> for evidence-aware, bounded reads in storage or explicitly declared display space. Native values and their locations are preserved. <code><a href="../reference/tivis_profile.html">tivis_map_windows()</a></code> walks tiles without a whole-cube allocation.</p></li>
+<li><p><code><a href="../reference/tivis_manifest.html">tivis_manifest()</a></code> and <code><a href="../reference/tivis_manifest.html">tivis_with_record()</a></code> separate occurrences from content, retain original log evidence and inspect optional ZIP members. Manifests may contain sensitive metadata and are for local use.</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="tivisr-020">tivis.r 0.2.0<a class="anchor" aria-label="anchor" href="#tivisr-020"></a></h2>

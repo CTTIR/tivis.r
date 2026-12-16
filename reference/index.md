@@ -13,6 +13,8 @@ archive can be surveyed without touching the samples.
   [`tivis_read_window()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
   [`tivis_map_windows()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
   : Explicit SpecCube layout and bounded reads
+- [`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md)
+  : Numeric support for a native SpecCube window
 - [`tivis_read_header()`](https://cttir.github.io/tivis.r/reference/tivis_read_header.md)
   : Read a TIVITA Cube Header
 - [`tivis_get_wavelengths()`](https://cttir.github.io/tivis.r/reference/tivis_get_wavelengths.md)

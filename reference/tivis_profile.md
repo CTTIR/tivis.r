@@ -83,7 +83,10 @@ tivis_map_windows(
 ## Value
 
 A layout profile, a list of data, flags, source coordinates, QC and byte
-count (payload reads only), or a list of callback results.
+count (payload reads only), or a list of callback results. Window QC
+carries the acquisition context and log digest. The context_id binds the
+QC snapshot and profile for
+[`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md).
 
 ## Examples
 

@@ -49,4 +49,8 @@ tivis_with_record(record, FUN, ..., max_bytes = 1024^3)
 
 A data frame of occurrences with list columns for private metadata and
 named assets. The unmatched_logs attribute contains orphan log names.
-The callback form returns the result of FUN.
+The context and log_sha256 columns record
+[`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md)
+evidence. The callback also verifies the log digest when this column is
+present. Rebuild older manifests to enable this check. The callback form
+returns the result of FUN.

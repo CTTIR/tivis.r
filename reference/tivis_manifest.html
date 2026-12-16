@@ -108,6 +108,9 @@ exist only during the call.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame of occurrences with list columns for private metadata
 and named assets. The unmatched_logs attribute contains orphan log names.
+The context and log_sha256 columns record <code><a href="tivis_numeric_support.html">tivis_numeric_support()</a></code>
+evidence. The callback also verifies the log digest when this column
+is present. Rebuild older manifests to enable this check.
 The callback form returns the result of FUN.</p>
     </div>
 

@@ -102,8 +102,11 @@
 <span><span class="fu"><a href="reference/tivis_read_header.html">tivis_read_header</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span>
 <span><span class="va">window</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tivis_profile.html">tivis_read_window</a></span><span class="op">(</span><span class="va">file</span>, rows <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, cols <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">window</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
-<span><span class="va">window</span><span class="op">$</span><span class="va">wavelengths</span></span></code></pre></div>
-<p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them.</p>
+<span><span class="va">window</span><span class="op">$</span><span class="va">wavelengths</span></span>
+<span><span class="va">support</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tivis_numeric_support.html">tivis_numeric_support</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">support</span><span class="op">$</span><span class="va">valid</span>, useNA <span class="op">=</span> <span class="st">"always"</span><span class="op">)</span></span>
+<span><span class="va">support</span><span class="op">$</span><span class="va">context</span></span></code></pre></div>
+<p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them. Numeric support means the sample was delivered and finite. The reader retains signed, zero and above-one values. Missing logs stay explicit. A positive ambient count or detector flag warns about the acquisition without locating affected pixels. Conflicting or malformed logs make finite samples unresolved. No vendor quality plane or physical conversion is inferred.</p>
 </div>
 <div class="section level2">
 <h2 id="guides">Guides<a class="anchor" aria-label="anchor" href="#guides"></a>
@@ -169,7 +172,7 @@
 <div class="section level2">
 <h2 id="the-file-format">The file format<a class="anchor" aria-label="anchor" href="#the-file-format"></a>
 </h2>
-<p>TIVITA does not publish a specification, so the format was determined empirically:</p>
+<p>The reader uses the layout observed in SpecCube recordings.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -200,19 +203,17 @@
 </tr>
 <tr>
 <td>Values</td>
-<td>calibrated reflectance; may fall slightly outside <code>[0, 1]</code>
-</td>
+<td>Native samples. A reflectance mode entry alone cannot establish calibration.</td>
 </tr>
 </tbody>
 </table>
-<p>The header decodes to <code>640, 480, 100</code> and the file size equals <code>12 + 640 × 480 × 100 × 4</code> exactly. Big-endian <code>float32</code> gives physically plausible reflectance with no non-finite values; little-endian gives thousands of <code>NaN</code>.</p>
+<p>A standard <code>640, 480, 100</code> header implies exactly <code>12 + 640 × 480 × 100 × 4</code> bytes. The dimensions alone cannot establish a wavelength axis or spatial registration.</p>
 <p>The two ordering questions were settled by measuring the sample stream directly rather than guessing. Autocorrelation of the raw stream peaks at <strong>lag 100 (r = 0.95)</strong> — the band count — with harmonics at 200, 300 and 400, which is the signature of band interleaving by pixel. Autocorrelation of a single extracted band plane then peaks at <strong>lag 480 (r = 0.99)</strong>, the image <em>height</em>, against r = 0.43 at lag 640, the width: pixels run down columns, not across rows. Rendering with that ordering produces a sharp clinical image; every other combination produces tiling, striping or noise.</p>
 <div class="section level3">
 <h3 id="a-note-on-validating-this">A note on validating this<a class="anchor" aria-label="anchor" href="#a-note-on-validating-this"></a>
 </h3>
 <p>An earlier version of this README claimed the layout was validated at <code>r = 0.86</code> against the Suite’s <code>_RGB-Image.png</code>. That was wrong, and worth recording. The figure came from correlating <strong>downsampled</strong> images, and the reference is dominated by horizontal structure that survives horizontal tiling — so an image tiled four times across still scored 0.86.</p>
-<p>The vendor PNG turned out to be unusable as ground truth anyway: it is rendered at a different size, carries a title bar, and is rotated relative to the cube, so even the <em>correct</em> layout correlates with it at roughly zero. The thing that actually settled the format was looking at the image, and then measuring the sample stream’s own periodicity — no reference required.</p>
-<p>Getting this wrong is easy to miss, because <code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code> recycles silently: a reader with the wrong ordering still returns a full-size, plausible-looking cube. <code><a href="reference/tivis_read_header.html">tivis_read_header()</a></code> therefore validates the file size against the header, and the tests pin the x/y mapping with an asymmetric feature rather than only round-tripping the writer against the reader — which is what let the earlier error pass a green suite.</p>
+<p>The <a href="https://github.com/IMSY-DKFZ/htc/blob/main/htc/tivita/hsi.py" class="external-link">independent DKFZ reader</a> also decodes a big-endian header and float32 samples. For display it reverses the second file axis and swaps the spatial axes. In tivis.r, storage reads retain the original row order. For an export confirmed to use that display convention, declare <code>row_order = "bottom_up"</code> and request <code>space = "display"</code> once. The Suite PNG can have a different size and carry labels. Validate the crop and registration before using its coordinates.</p>
 </div>
 </div>
 <div class="section level2">

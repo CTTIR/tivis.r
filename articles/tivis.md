@@ -85,6 +85,50 @@ identical(part$data, known$data)
 #> [1] TRUE
 ```
 
+## Keep sample support separate from acquisition quality
+
+Use the full QC record to check a second read. The log digest covers its
+original bytes, including fields outside the parsed summary. A new log,
+a missing previous log or changed content requires rechecking the
+source. The profile digest and log digest have distinct roles. Neither
+identifies the cube payload. Use a fresh
+[`tivis_manifest()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md)
+for file identity.
+
+``` r
+
+evidence <- tivis_numeric_support(part)
+evidence$context
+#> [1] "ambient_clear"
+evidence$qc$mode
+#> [1] "reflectance"
+table(evidence$valid, useNA = "always")
+#> 
+#> TRUE <NA> 
+#>    6    0
+next_part <- tivis_read_window(f, 3:4, 1:3, 4L)
+next_support <- tivis_numeric_support(next_part, expected_qc = evidence$qc)
+stopifnot(is.null(next_support$quality), !next_support$calibrated)
+```
+
+Every delivered position has spatial support. Numeric support varies by
+band. Nonfinite samples are always excluded. For a finite sample use the
+following acquisition rules.
+
+| Context | Numeric support | Interpretation |
+|----|----|----|
+| `missing`, `incomplete` | TRUE | The detector result is absent or inconclusive. |
+| `ambient_clear` | TRUE | The flag is false and the reported count is zero. |
+| `ambient_warning` | TRUE | A positive flag or count needs separate review. |
+| `conflict`, `malformed` | NA | Resolve the log before using finite samples. |
+
+Keep only explicit TRUE values for a numeric calculation and report the
+unknown denominator separately. A study may also exclude entire
+acquisitions according to a predefined policy. A detector count provides
+no coordinates for a pixel mask. The mode in a log provides no
+radiometric scale. Verify calibration, wavelengths and quality
+independently for quantitative work.
+
 ## Reading a cube
 
 ``` r
@@ -96,9 +140,9 @@ range(attr(cube, "wavelengths"))
 #> [1] 500 535
 ```
 
-The wavelength axis is attached as an attribute. It is the nominal axis
-of the camera, 500–995 nm in 5 nm steps across the native 100 bands; the
-file itself stores no wavelengths.
+The convenience reader attaches its nominal wavelength convention as an
+attribute. For 100 bands it assumes 500–995 nm in 5 nm steps. The file
+header stores no wavelengths. Use a declared profile for spectral work.
 
 ``` r
 
@@ -107,10 +151,11 @@ head(tivis_get_wavelengths(100L))
 ```
 
 The array is ordinary R data, so base graphics are enough for a first
-look. Row 1 is the top of the image, which is why the y axis below runs
-downwards. The bundled example is a synthetic 16 × 12 pixel cube with
-eight bands: a disc of higher reflectance on a diagonal gradient. The
-colour key gives the scale.
+look. This plot places storage row 1 at the top. Confirm the display
+orientation for each acquisition before interpreting coordinates. The
+bundled example is a synthetic 16 × 12 pixel cube with eight bands: a
+disc of higher reflectance on a diagonal gradient. The colour key gives
+the scale.
 
 ``` r
 
@@ -286,21 +331,19 @@ unique(paste(ms$width, ms$height, ms$bands))
 
 ## A note on the format
 
-TIVITA does not publish a specification. The layout implemented here was
-determined empirically, by measuring the periodicity of the sample
-stream of real recordings. The autocorrelation of the raw stream peaks
-at lag 100 (r = 0.95), the band count, with harmonics at 200, 300 and
-400: all bands of a pixel are stored together. The autocorrelation of
-one extracted band plane peaks at lag 480 (r = 0.99), the image height,
-against r = 0.43 at lag 640, the width: pixels run down columns, not
-across rows.
+The layout implemented here was determined empirically, by measuring the
+periodicity of the sample stream of real recordings. The autocorrelation
+of the raw stream peaks at lag 100 (r = 0.95), the band count, with
+harmonics at 200, 300 and 400: all bands of a pixel are stored together.
+The autocorrelation of one extracted band plane peaks at lag 480 (r =
+0.99), the image height, against r = 0.43 at lag 640, the width: pixels
+run down columns, not across rows.
 
 An earlier version of this vignette said the layout and the wavelength
 axis had been validated against the Suite’s own `_RGB-Image.png` export.
-That comparison was withdrawn. The exported image is rotated and
-rescaled relative to the cube, so it cannot serve as pixel-level ground
-truth. The wavelength axis is therefore the nominal one, an assumption
-of the reader rather than something measured from the file.
+That comparison was withdrawn. The exported image may carry labels or
+margins. Establish registration independently. The nominal wavelength
+axis is an assumption of the convenience reader.
 
 This matters because the failure mode is silent.
 [`array()`](https://rdrr.io/r/base/array.html) recycles without

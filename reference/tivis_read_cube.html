@@ -110,11 +110,12 @@ the band count);</p></li>
 of an extracted band plane peaks at a lag equal to the image height).
 Device/export qualification requires an independent geometry fixture.</p></li>
 </ul><p>An earlier comparison with the Suite's <code>_RGB-Image.png</code> export was
-withdrawn as evidence: that image is rotated and rescaled relative to the
-cube and cannot serve as pixel-level ground truth (see <code>NEWS.md</code>).</p>
-<p>Values are calibrated reflectance. They are normally within <code>[0, 1]</code> but may
-fall slightly below zero or exceed one in specular and saturated regions, so
-the reader does not clamp them.</p>
+withdrawn. Display exports may include margins and labels. Establish
+spatial registration independently before transferring pixel locations.</p>
+<p>The header does not establish a physical scale. Samples retain their
+stored values, including negative values and values above one. Use
+<code><a href="tivis_profile.html">tivis_read_window()</a></code> and <code><a href="tivis_numeric_support.html">tivis_numeric_support()</a></code> to check support
+and acquisition evidence before interpreting them.</p>
     </div>
     <div class="section level2">
     <h2 id="memory">Memory<a class="anchor" aria-label="anchor" href="#memory"></a></h2>

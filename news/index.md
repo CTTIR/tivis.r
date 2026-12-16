@@ -2,6 +2,14 @@
 
 ## tivis.r (development version)
 
+- [`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md)
+  separates finite stored samples from acquisition warnings and
+  unavailable pixel quality. Conflicting or malformed logs leave finite
+  support unresolved. No physical scale is inferred.
+
+- New manifests and windows carry a metadata SHA-256 digest so readers
+  can detect a changed or removed log independently of cube identity.
+
 - Use
   [`tivis_profile()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
   and
@@ -10,6 +18,7 @@
   display space. Native values and their locations are preserved.
   [`tivis_map_windows()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
   walks tiles without a whole-cube allocation.
+
 - [`tivis_manifest()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md)
   and
   [`tivis_with_record()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md)
