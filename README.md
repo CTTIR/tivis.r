@@ -48,6 +48,15 @@ detector flag warns about the acquisition without locating affected pixels.
 Conflicting or malformed logs make finite samples unresolved. No vendor
 quality plane or physical conversion is inferred.
 
+## External reference material
+
+Use [the certificate example](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material)
+when a reviewed protocol supplies band centres, a reflectance multiplier
+or separate linear raw measurements. `tivis_reference()` binds the reviewed
+files by SHA-256. `tivis_read_reference()` rechecks them and returns native
+values together with the external masks and uncertainties. A reflectance
+label alone supplies neither an absolute scale nor a raw reference pair.
+
 ## Guides
 
 | Guide | What you will learn |

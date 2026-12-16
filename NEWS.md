@@ -1,5 +1,9 @@
 # tivis.r (development version)
 
+* `tivis_reference()` binds an external calibration certificate, protocol
+  and optional quality masks to one acquisition. Use `tivis_read_reference()`
+  to read native samples with a reviewed axis, multiplier or raw reference
+  pair. This leaves ordinary SpecCube reads unchanged.
 * `tivis_numeric_support()` separates finite stored samples from acquisition
   warnings and unavailable pixel quality. Conflicting or malformed logs
   leave finite support unresolved. No physical scale is inferred.

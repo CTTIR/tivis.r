@@ -119,8 +119,11 @@ tivis_profile <- function(header, declaration = list(), evidence = list()) {
   key
 }
 
-.tivis_validate_profile <- function(p, h, qc) {
+.tivis_validate_profile <- function(p, h, qc, pin = NULL) {
   .tivis_profile_id(p)
+  if (!identical(p[["certificate_sha256"]], pin)) {
+    cli::cli_abort("Use tivis_read_reference() to verify a certificate-bound profile.")
+  }
   if (!isTRUE(p$width == h$width && p$height == h$height && p$bands == h$bands)) {
     cli::cli_abort("Stale profile or dimension mismatch.")
   }
@@ -142,11 +145,14 @@ tivis_profile <- function(header, declaration = list(), evidence = list()) {
 #' @export
 tivis_read_window <- function(path, rows = NULL, cols = NULL, bands = NULL,
                               profile = NULL, space = c("storage", "display")) {
+  .tivis_window(path, rows, cols, bands, profile, match.arg(space))
+}
+
+.tivis_window <- function(path, rows, cols, bands, profile, space, pin = NULL) {
   h <- tivis_read_header(path)
-  space <- match.arg(space)
   qc <- .tivis_log(.tivis_log_path(path))$qc
   if (is.null(profile)) profile <- .tivis_build_profile(h, list(), list(), qc)
-  p <- .tivis_validate_profile(profile, h, qc)
+  p <- .tivis_validate_profile(profile, h, qc, pin)
   rows <- .tivis_axis(rows, h$height)
   cols <- .tivis_axis(cols, h$width)
   bands <- .tivis_axis(bands, h$bands)
