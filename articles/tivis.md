@@ -2,6 +2,13 @@
 
 ![tivis.r logo](figures/logo.svg)![tivis.r logo](figures/logo-dark.svg)
 
+**CTTIR · Hyperspectral imaging** ·
+[tivis.r](https://github.com/CTTIR/tivis.r) ·
+[Suite](https://github.com/CTTIR/hyperloom)
+
+Read a small scan, check its coordinate order and compare two regions.
+The bundled recording lets you run each step locally.
+
 The Diaspective Vision TIVITA Suite writes each capture as a directory
 containing a binary `*_SpecCube.dat` cube, a `*_meta.log` acquisition
 record, and a set of PNG parameter maps the Suite computed itself.
@@ -48,6 +55,35 @@ The header carries `width`, `height` and `bands`. Note the ordering: the
 header is `(width, height, bands)`, but the array you get back is
 `(rows, cols, bands)` — height first — to match the convention used by
 `hyperspectR::hsi_cube()`.
+
+## Read a bounded window
+
+Choose rows, columns and native band positions explicitly. This example
+keeps the third dimension even when a selection contains a single band.
+
+``` r
+
+part <- tivis_read_window(f, rows = 1:2, cols = 1:3, bands = 4L)
+dim(part$data)
+#> [1] 2 3 1
+part$wavelengths
+#> [1] NA
+part$profile$evidence$wavelengths
+#> [1] "unavailable"
+```
+
+The header alone cannot establish a wavelength. For the bundled example,
+declare the nominal axis explicitly and compare the same native samples.
+
+``` r
+
+profile <- tivis_profile(f, list(wavelengths = seq(500, 535, 5)))
+known <- tivis_read_window(f, 1:2, 1:3, 4L, profile = profile)
+known$wavelengths
+#> [1] 515
+identical(part$data, known$data)
+#> [1] TRUE
+```
 
 ## Reading a cube
 

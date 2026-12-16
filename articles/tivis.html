@@ -17,7 +17,8 @@
 <link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Reading TIVITA recordings with tivis.r">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<meta property="og:title" content="Reading TIVITA recordings with tivis.r">
 <meta name="theme-color" content="#1565c0">
 <script defer data-domain="cttir.github.io/tivis.r" src="https://analytics.hellebo.de/js/script.file-downloads.outbound-links.js"></script>
 <!-- Package browser icons -->
@@ -111,6 +112,9 @@
 /* The pkgdown article header already shows the logo; hide this copy there. */
 .template-article .cttir-vignette-logo { display: none; }
 </style>
+<p><strong>CTTIR · Hyperspectral imaging</strong> · <a href="https://github.com/CTTIR/tivis.r" class="external-link">tivis.r</a> · <a href="https://github.com/CTTIR/hyperloom" class="external-link">Suite</a></p>
+<p>Read a small scan, check its coordinate order and compare two
+regions. The bundled recording lets you run each step locally.</p>
 <p>The Diaspective Vision TIVITA Suite writes each capture as a
 directory containing a binary <code>*_SpecCube.dat</code> cube, a
 <code>*_meta.log</code> acquisition record, and a set of PNG parameter
@@ -153,9 +157,34 @@ regardless of file size.</p>
 convention used by <code>hyperspectR::hsi_cube()</code>.</p>
 </div>
 <div class="section level2">
+<h2 id="read-a-bounded-window">Read a bounded window<a class="anchor" aria-label="anchor" href="#read-a-bounded-window"></a>
+</h2>
+<p>Choose rows, columns and native band positions explicitly. This
+example keeps the third dimension even when a selection contains a
+single band.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">part</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_profile.html">tivis_read_window</a></span><span class="op">(</span><span class="va">f</span>, rows <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, cols <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, bands <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">part</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2 3 1</span></span>
+<span><span class="va">part</span><span class="op">$</span><span class="va">wavelengths</span></span>
+<span><span class="co">#&gt; [1] NA</span></span>
+<span><span class="va">part</span><span class="op">$</span><span class="va">profile</span><span class="op">$</span><span class="va">evidence</span><span class="op">$</span><span class="va">wavelengths</span></span>
+<span><span class="co">#&gt; [1] "unavailable"</span></span></code></pre></div>
+<p>The header alone cannot establish a wavelength. For the bundled
+example, declare the nominal axis explicitly and compare the same native
+samples.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">profile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_profile.html">tivis_profile</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>wavelengths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">535</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">known</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_profile.html">tivis_read_window</a></span><span class="op">(</span><span class="va">f</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fl">4L</span>, profile <span class="op">=</span> <span class="va">profile</span><span class="op">)</span></span>
+<span><span class="va">known</span><span class="op">$</span><span class="va">wavelengths</span></span>
+<span><span class="co">#&gt; [1] 515</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">part</span><span class="op">$</span><span class="va">data</span>, <span class="va">known</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="reading-a-cube">Reading a cube<a class="anchor" aria-label="anchor" href="#reading-a-cube"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cube</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_read_cube.html">tivis_read_cube</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">cube</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 12 16  8</span></span>
@@ -164,7 +193,7 @@ convention used by <code>hyperspectR::hsi_cube()</code>.</p>
 <p>The wavelength axis is attached as an attribute. It is the nominal
 axis of the camera, 500–995 nm in 5 nm steps across the native 100
 bands; the file itself stores no wavelengths.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/tivis_get_wavelengths.html">tivis_get_wavelengths</a></span><span class="op">(</span><span class="fl">100L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 500 505 510 515 520 525</span></span></code></pre></div>
 <p>The array is ordinary R data, so base graphics are enough for a first
@@ -172,7 +201,7 @@ look. Row 1 is the top of the image, which is why the y axis below runs
 downwards. The bundled example is a synthetic 16 × 12 pixel cube with
 eight bands: a disc of higher reflectance on a diagonal gradient. The
 colour key gives the scale.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">cube</span>, <span class="st">"wavelengths"</span><span class="op">)</span></span>
 <span><span class="va">band</span> <span class="op">&lt;-</span> <span class="va">cube</span><span class="op">[</span>, , <span class="fl">4</span><span class="op">]</span></span>
 <span><span class="va">disc</span> <span class="op">&lt;-</span> <span class="va">band</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">band</span><span class="op">)</span><span class="op">)</span></span>
@@ -218,7 +247,7 @@ colour key gives the scale.</p>
 <p><img src="tivis_files/figure-html/first-look-1.png" class="r-plt" alt="Two panels. Left: false-colour image of band 4 (515 nm) of the bundled 16 by 12 pixel example cube, with a colour key for reflectance from about 0.15 to 0.48. A disc of high reflectance, about 0.4 to 0.48, sits in the centre of a gradient that rises from about 0.15 in the upper left to about 0.35 in the lower right. The y axis is labelled Row and runs downwards from 1 to 12. Right: mean reflectance of the disc and of the background across the eight bands from 500 to 535 nm. Both curves peak at 515 nm, the disc at about 0.39 and the background at about 0.24." width="100%"></p>
 <p>Reading a subset of bands is often enough, for instance when building
 an RGB composite:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rgb_bands</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_read_cube.html">tivis_read_cube</a></span><span class="op">(</span><span class="va">f</span>, bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">3L</span>, <span class="fl">5L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">rgb_bands</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 12 16  3</span></span>
@@ -228,7 +257,7 @@ an RGB composite:</p>
 camera model, <code><a href="../reference/tivis_read_cube_profiled.html">tivis_read_cube_profiled()</a></code> reads the same
 samples and records where the axis came from: either you declare it, or
 it stays <code>NA</code>.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">undeclared</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_read_cube_profiled.html">tivis_read_cube_profiled</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">undeclared</span>, <span class="st">"wavelength_evidence"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "unavailable"</span></span>
@@ -246,7 +275,7 @@ it stays <code>NA</code>.</p>
 <code>latin1</code> encoding and comma decimal separators. All three are
 handled, and values are coerced to numerics and logicals where that is
 unambiguous.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">log_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"example_meta.log"</span>, package <span class="op">=</span> <span class="st">"tivis.r"</span><span class="op">)</span></span>
 <span><span class="va">meta</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_get_metadata.html">tivis_get_metadata</a></span><span class="op">(</span><span class="va">log_file</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">meta</span>, max.level <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
@@ -272,7 +301,7 @@ than a string, while text that merely contains a comma is left alone. A
 value the Suite wrote in double quotes is a string and stays one: the
 version below is not turned into a number, and an identifier keeps its
 leading zeros.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">meta</span><span class="op">$</span><span class="va">Fremdlichterkennung</span><span class="op">$</span><span class="va">`Intensity Grenzwert`</span></span>
 <span><span class="co">#&gt; [1] 7</span></span>
 <span><span class="va">meta</span><span class="op">$</span><span class="va">SW</span><span class="op">$</span><span class="va">Version</span></span>
@@ -285,7 +314,7 @@ leading zeros.</p>
 </h2>
 <p><code><a href="../reference/tivis_measurement.html">tivis_measurement()</a></code> bundles the cube with everything
 stored beside it:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_measurement.html">tivis_measurement</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "cube"        "wavelengths" "metadata"    "references"  "timestamp"  </span></span>
@@ -298,14 +327,14 @@ stored beside it:</p>
 that name. The name holds the wall-clock time of the acquisition
 computer without a time zone, so the digits are labelled UTC unless you
 pass the zone of the recording site.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp</a></span><span class="op">(</span><span class="st">"2000_01_01_12_00_00_SpecCube.dat"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "2000-01-01 12:00:00 UTC"</span></span>
 <span><span class="fu"><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp</a></span><span class="op">(</span><span class="st">"2000_01_01_12_00_00_SpecCube.dat"</span>, tz <span class="op">=</span> <span class="st">"Europe/Berlin"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "2000-01-01 12:00:00 CET"</span></span></code></pre></div>
 <p>For a real archive, <code><a href="../reference/tivis_list_measurements.html">tivis_list_measurements()</a></code> walks the
 tree and returns one row per recording, reading only headers:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_list_measurements.html">tivis_list_measurements</a></span><span class="op">(</span><span class="st">"/archive/tivita"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ms</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">ms</span><span class="op">$</span><span class="va">width</span>, <span class="va">ms</span><span class="op">$</span><span class="va">height</span>, <span class="va">ms</span><span class="op">$</span><span class="va">bands</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>

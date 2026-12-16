@@ -17,7 +17,8 @@
 <link href="deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="tivis.r">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
+<meta property="og:title" content="tivis.r">
 <meta name="description" content="Pure-R reader for Diaspective Vision TIVITA hyperspectral recordings. No vendor SDK, no compiled code.
 ">
 <meta property="og:description" content="Pure-R reader for Diaspective Vision TIVITA hyperspectral recordings. No vendor SDK, no compiled code.
@@ -87,20 +88,58 @@
 <!-- badges: start -->
 
 <p>Zenodo DOI reserved for the release: <code>10.5281/zenodo.21889970</code> (not yet published).</p>
+<p><a href="https://cttir.github.io/website/" class="external-link">CTTIR</a> · <a href="https://cttir.github.io/website/projects/hsi-tissue-characterization/" class="external-link">Hyperspectral imaging</a> · <a href="https://github.com/CTTIR/hyperloom" class="external-link">hyperloom</a></p>
 <p>Read hyperspectral recordings written by the <strong>Diaspective Vision TIVITA Suite</strong>, used for intraoperative tissue and perfusion imaging.</p>
 <p><code>tivis.r</code> is the TIVITA counterpart to <a href="https://github.com/CTTIR/cuvis.r" class="external-link"><code>cuvis.r</code></a>, which covers Cubert snapshot cameras. The important practical difference: the TIVITA container is a plain binary format, so <strong>this package needs no vendor SDK and contains no compiled code</strong> — nothing to install beyond R itself.</p>
 <p>Both packages feed <a href="https://github.com/CTTIR/hyperspectR" class="external-link"><code>hyperspectR</code></a>, which owns the <code>hsi_cube</code> class and the analysis pipeline.</p>
 <div class="section level2">
+<h2 id="quickstart">Quickstart<a class="anchor" aria-label="anchor" href="#quickstart"></a>
+</h2>
+<p>Use the bundled example to inspect the header and read two bands from a small window. Rows and columns start at one in storage order.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/cttir/tivis.r" class="external-link">tivis.r</a></span><span class="op">)</span></span>
+<span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tivis_example_file.html">tivis_example_file</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/tivis_read_header.html">tivis_read_header</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span>
+<span><span class="va">window</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tivis_profile.html">tivis_read_window</a></span><span class="op">(</span><span class="va">file</span>, rows <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, cols <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">window</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>
+<span><span class="va">window</span><span class="op">$</span><span class="va">wavelengths</span></span></code></pre></div>
+<p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them.</p>
+</div>
+<div class="section level2">
+<h2 id="guides">Guides<a class="anchor" aria-label="anchor" href="#guides"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th align="left">Guide</th>
+<th align="left">What you will learn</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><a href="https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd" class="external-link">Read a TIVITA scan</a></td>
+<td align="left">Inspect the file layout, choose a wavelength axis and compare regions.</td>
+</tr>
+<tr>
+<td align="left"><a href="https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd" class="external-link">Recorded replay</a></td>
+<td align="left">Distinguish a registered scan series from a continuous recording.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"CTTIR/tivis.r"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
+<h2 id="work-with-a-recording-archive">Work with a recording archive<a class="anchor" aria-label="anchor" href="#work-with-a-recording-archive"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/cttir/tivis.r" class="external-link">tivis.r</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Inspect a recording's geometry without reading 123 MB of samples</span></span>
