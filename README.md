@@ -9,6 +9,8 @@
 
 Zenodo DOI reserved for the release: `10.5281/zenodo.21889970` (not yet published).
 
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/) · [hyperloom](https://github.com/CTTIR/hyperloom)
+
 Read hyperspectral recordings written by the **Diaspective Vision TIVITA
 Suite**, used for intraoperative tissue and perfusion imaging.
 
@@ -21,6 +23,30 @@ code** — nothing to install beyond R itself.
 Both packages feed [`hyperspectR`](https://github.com/CTTIR/hyperspectR), which
 owns the `hsi_cube` class and the analysis pipeline.
 
+## Quickstart
+
+Use the bundled example to inspect the header and read two bands from a
+small window. Rows and columns start at one in storage order.
+
+```r
+library(tivis.r)
+file <- tivis_example_file()
+tivis_read_header(file)
+window <- tivis_read_window(file, rows = 1:2, cols = 1:3, bands = c(1L, 4L))
+dim(window$data)
+window$wavelengths
+```
+
+The result has two rows, three columns and two bands. Wavelengths stay
+unknown until a source profile supplies them.
+
+## Guides
+
+| Guide | What you will learn |
+|:--|:--|
+| [Read a TIVITA scan](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd) | Inspect the file layout, choose a wavelength axis and compare regions. |
+| [Recorded replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd) | Distinguish a registered scan series from a continuous recording. |
+
 ## Installation
 
 ```r
@@ -28,7 +54,7 @@ owns the `hsi_cube` class and the analysis pipeline.
 remotes::install_github("CTTIR/tivis.r")
 ```
 
-## Usage
+## Work with a recording archive
 
 ```r
 library(tivis.r)
