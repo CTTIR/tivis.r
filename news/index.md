@@ -1,5 +1,22 @@
 # Changelog
 
+## tivis.r (development version)
+
+- Use
+  [`tivis_profile()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
+  and
+  [`tivis_read_window()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
+  for evidence-aware, bounded reads in storage or explicitly declared
+  display space. Native values and their locations are preserved.
+  [`tivis_map_windows()`](https://cttir.github.io/tivis.r/reference/tivis_profile.md)
+  walks tiles without a whole-cube allocation.
+- [`tivis_manifest()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md)
+  and
+  [`tivis_with_record()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md)
+  separate occurrences from content, retain original log evidence and
+  inspect optional ZIP members. Manifests may contain sensitive metadata
+  and are for local use.
+
 ## tivis.r 0.2.0
 
 ### Bug fixes
