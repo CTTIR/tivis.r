@@ -15,6 +15,10 @@ archive can be surveyed without touching the samples.
   : Explicit SpecCube layout and bounded reads
 - [`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md)
   : Numeric support for a native SpecCube window
+- [`tivis_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
+  [`tivis_verify_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
+  [`tivis_read_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
+  : Bind a SpecCube to reviewed external evidence
 - [`tivis_read_header()`](https://cttir.github.io/tivis.r/reference/tivis_read_header.md)
   : Read a TIVITA Cube Header
 - [`tivis_get_wavelengths()`](https://cttir.github.io/tivis.r/reference/tivis_get_wavelengths.md)

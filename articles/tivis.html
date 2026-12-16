@@ -382,11 +382,58 @@ leading zeros.</p>
 <span><span class="co">#&gt; [1] "0000-00000"</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="external-reference-material">External reference material<a class="anchor" aria-label="anchor" href="#external-reference-material"></a>
+</h2>
+<p>An independent record of band centres can resolve an uncertain axis
+without changing the original samples. This exercise creates a synthetic
+certificate for the eight-band fixture. In a real study, check the
+issuer, signal type, instrument, setup, exposure units, temporal
+coverage and uncertainty budget. Keep the approved digest separately.
+Calculating a digest from a file of unknown origin cannot establish
+authenticity.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Demonstration with a synthetic axis. A real pin must come from review.</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_example_file.html">tivis_example_file</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">sha</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">path</span><span class="op">)</span> <span class="fu">digest</span><span class="fu">::</span><span class="fu"><a href="https://eddelbuettel.github.io/digest/man/digest.html" class="external-link">digest</a></span><span class="op">(</span>file <span class="op">=</span> <span class="va">path</span>, algo <span class="op">=</span> <span class="st">"sha256"</span><span class="op">)</span></span>
+<span><span class="va">protocol</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">certificate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"Synthetic axis example"</span>, <span class="va">protocol</span><span class="op">)</span></span>
+<span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  role <span class="op">=</span> <span class="st">"sample"</span>, source_sha256 <span class="op">=</span> <span class="fu">sha</span><span class="op">(</span><span class="va">f</span><span class="op">)</span>,</span>
+<span>  log_sha256 <span class="op">=</span> <span class="fu">sha</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"SpecCube.dat$"</span>, <span class="st">"meta.log"</span>, <span class="va">f</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  sensor_id <span class="op">=</span> <span class="st">"0000-00000"</span>, grid_id <span class="op">=</span> <span class="st">"example"</span>, response_id <span class="op">=</span> <span class="st">"fixture"</span>,</span>
+<span>  setup_id <span class="op">=</span> <span class="st">"test"</span>, integration_time_ms <span class="op">=</span> <span class="st">"none"</span>, analog_gain <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  digital_gain <span class="op">=</span> <span class="st">"none"</span>, temperature_c <span class="op">=</span> <span class="st">"none"</span>, protocol_sha256 <span class="op">=</span> <span class="fu">sha</span><span class="op">(</span><span class="va">protocol</span><span class="op">)</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"axis"</span>, signal <span class="op">=</span> <span class="st">"native"</span>, scale <span class="op">=</span> <span class="st">"none"</span>, scale_uncertainty <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  qa_sha256 <span class="op">=</span> <span class="st">"none"</span>, wavelengths_nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">502</span>, <span class="fl">537</span>, <span class="fl">5</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">"|"</span><span class="op">)</span>,</span>
+<span>  uncertainty_nm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">8</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">"|"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">tab</span>, <span class="va">certificate</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>protocol <span class="op">=</span> <span class="va">protocol</span><span class="op">)</span></span>
+<span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_reference.html">tivis_reference</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">certificate</span>, <span class="fu">sha</span><span class="op">(</span><span class="va">certificate</span><span class="op">)</span>, <span class="va">files</span><span class="op">)</span></span>
+<span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_reference.html">tivis_read_reference</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">ref</span>, <span class="va">certificate</span>, <span class="va">files</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">w</span><span class="op">$</span><span class="va">wavelengths</span></span>
+<span><span class="co">#&gt; [1] 507 502</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">protocol</span>, <span class="va">certificate</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The two selected bands have centres of 507 and 502 nm in that order.
+Their standard uncertainties are stored in native order. Select them
+with <code>w$reference$uncertainty_nm[w$bands]</code>. The example has
+no quality mask and no multiplier. An absent mask remains unknown.</p>
+<p>For a reviewed reflectance multiplier, the <code>scale</code> method
+requires the corresponding positive standard uncertainty, clear
+acquisition context and independent pixel QA. For an uncorrected linear
+instrument, <code>pair</code> pins the sample, white and dark cubes and
+checks their conditions. Review all three masks before any calculation.
+A pair without all three masks, explicit linear modes and clear ambient
+evidence remains available for inspection only. See
+<code><a href="../reference/tivis_reference.html">?tivis_reference</a></code> for the complete format. Do not apply a
+second white correction to a Suite reflectance export.</p>
+</div>
+<div class="section level2">
 <h2 id="whole-recordings-and-archives">Whole recordings and archives<a class="anchor" aria-label="anchor" href="#whole-recordings-and-archives"></a>
 </h2>
 <p><code><a href="../reference/tivis_measurement.html">tivis_measurement()</a></code> bundles the cube with everything
 stored beside it:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_measurement.html">tivis_measurement</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "cube"        "wavelengths" "metadata"    "references"  "timestamp"  </span></span>
@@ -399,14 +446,14 @@ stored beside it:</p>
 that name. The name holds the wall-clock time of the acquisition
 computer without a time zone, so the digits are labelled UTC unless you
 pass the zone of the recording site.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp</a></span><span class="op">(</span><span class="st">"2000_01_01_12_00_00_SpecCube.dat"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "2000-01-01 12:00:00 UTC"</span></span>
 <span><span class="fu"><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp</a></span><span class="op">(</span><span class="st">"2000_01_01_12_00_00_SpecCube.dat"</span>, tz <span class="op">=</span> <span class="st">"Europe/Berlin"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "2000-01-01 12:00:00 CET"</span></span></code></pre></div>
 <p>For a real archive, <code><a href="../reference/tivis_list_measurements.html">tivis_list_measurements()</a></code> walks the
 tree and returns one row per recording, reading only headers:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_list_measurements.html">tivis_list_measurements</a></span><span class="op">(</span><span class="st">"/archive/tivita"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ms</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">ms</span><span class="op">$</span><span class="va">width</span>, <span class="va">ms</span><span class="op">$</span><span class="va">height</span>, <span class="va">ms</span><span class="op">$</span><span class="va">bands</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>

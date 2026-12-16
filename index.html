@@ -109,6 +109,11 @@
 <p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them. Numeric support means the sample was delivered and finite. The reader retains signed, zero and above-one values. Missing logs stay explicit. A positive ambient count or detector flag warns about the acquisition without locating affected pixels. Conflicting or malformed logs make finite samples unresolved. No vendor quality plane or physical conversion is inferred.</p>
 </div>
 <div class="section level2">
+<h2 id="external-reference-material">External reference material<a class="anchor" aria-label="anchor" href="#external-reference-material"></a>
+</h2>
+<p>Use <a href="https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material" class="external-link">the certificate example</a> when a reviewed protocol supplies band centres, a reflectance multiplier or separate linear raw measurements. <code><a href="reference/tivis_reference.html">tivis_reference()</a></code> binds the reviewed files by SHA-256. <code><a href="reference/tivis_reference.html">tivis_read_reference()</a></code> rechecks them and returns native values together with the external masks and uncertainties. A reflectance label alone supplies neither an absolute scale nor a raw reference pair.</p>
+</div>
+<div class="section level2">
 <h2 id="guides">Guides<a class="anchor" aria-label="anchor" href="#guides"></a>
 </h2>
 <table class="table">
