@@ -2,6 +2,13 @@
 
 ## tivis.r (development version)
 
+- Tile walks stop when acquisition evidence changes between windows.
+  Support checks now verify the window’s selection digest. Read older
+  windows again before checking support.
+
+- Manifest callbacks detect redirected occurrence paths or ZIP members,
+  including those with identical cube bytes. Rebuild moved manifests.
+
 - [`tivis_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
   binds an external calibration certificate, protocol and optional
   quality masks to one acquisition. Use

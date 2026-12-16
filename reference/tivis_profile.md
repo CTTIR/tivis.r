@@ -87,6 +87,10 @@ count (payload reads only), or a list of callback results. Window QC
 carries the acquisition context and log digest. The context_id binds the
 QC snapshot and profile for
 [`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md).
+selection_id checks the coordinate convention, requested and source
+positions, and selected wavelengths. Neither digest covers the samples.
+Use immutable sources during a tiled walk. A change to the acquisition
+context between tiles aborts the walk before another callback.
 
 ## Examples
 

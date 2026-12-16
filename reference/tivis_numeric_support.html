@@ -102,7 +102,9 @@ Absent logs are <code>missing</code>. Records without decisive ambient evidence 
 <code>incomplete</code>. These states describe the acquisition, never individual
 affected pixels. No quality, exposure unit or calibration is inferred.
 The optional comparison checks the supplied snapshots. Read a fresh
-window to detect subsequent changes on disk.</p>
+window to detect subsequent changes on disk. A selection digest guards
+against accidental changes to coordinates and wavelengths. Re-read
+windows created before this field was added.</p>
     </div>
 
     <div class="section level2">

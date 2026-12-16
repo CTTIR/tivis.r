@@ -106,7 +106,7 @@
 <span><span class="va">support</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/tivis_numeric_support.html">tivis_numeric_support</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">support</span><span class="op">$</span><span class="va">valid</span>, useNA <span class="op">=</span> <span class="st">"always"</span><span class="op">)</span></span>
 <span><span class="va">support</span><span class="op">$</span><span class="va">context</span></span></code></pre></div>
-<p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them. Numeric support means the sample was delivered and finite. The reader retains signed, zero and above-one values. Missing logs stay explicit. A positive ambient count or detector flag warns about the acquisition without locating affected pixels. Conflicting or malformed logs make finite samples unresolved. No vendor quality plane or physical conversion is inferred.</p>
+<p>The result has two rows, three columns and two bands. Wavelengths stay unknown until a source profile supplies them. Numeric support means the sample was delivered and finite. The reader retains signed, zero and above-one values. Missing logs stay explicit. A positive ambient count or detector flag warns about the acquisition without locating affected pixels. Conflicting or malformed logs make finite samples unresolved. No vendor quality plane or physical conversion is inferred. Support checks verify the selection and acquisition context. Read older windows again to include the selection digest. A tiled walk stops if the log changes between tiles. Rebuild the manifest when moving a recording or archive member.</p>
 </div>
 <div class="section level2">
 <h2 id="external-reference-material">External reference material<a class="anchor" aria-label="anchor" href="#external-reference-material"></a>
@@ -128,7 +128,11 @@
 <tbody>
 <tr>
 <td align="left"><a href="https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd" class="external-link">Read a TIVITA scan</a></td>
-<td align="left">Inspect the file layout, choose a wavelength axis and compare regions.</td>
+<td align="left">Compare regions, check display orientation and stream edge tiles.</td>
+</tr>
+<tr>
+<td align="left"><a href="https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material" class="external-link">External evidence</a></td>
+<td align="left">Pin a synthetic wavelength axis and compare means with an external mask.</td>
 </tr>
 <tr>
 <td align="left"><a href="https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd" class="external-link">Recorded replay</a></td>

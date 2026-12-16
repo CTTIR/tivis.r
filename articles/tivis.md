@@ -7,7 +7,8 @@
 [Suite](https://github.com/CTTIR/hyperloom)
 
 Read a small scan, check its coordinate order and compare two regions.
-The bundled recording lets you run each step locally.
+The bundled recording supports three exercises on region selection,
+tiled reads and independent quality evidence.
 
 The Diaspective Vision TIVITA Suite writes each capture as a directory
 containing a binary `*_SpecCube.dat` cube, a `*_meta.log` acquisition
@@ -51,8 +52,8 @@ tivis_read_header(f)
 #> [1] 6156
 ```
 
-The header carries `width`, `height` and `bands`. Note the ordering: the
-header is `(width, height, bands)`, but the array you get back is
+The header carries `width`, `height` and `bands`. Its order is
+`(width, height, bands)`, but the array you get back is
 `(rows, cols, bands)` — height first — to match the convention used by
 `hyperspectR::hsi_cube()`.
 
@@ -129,7 +130,7 @@ no coordinates for a pixel mask. The mode in a log provides no
 radiometric scale. Verify calibration, wavelengths and quality
 independently for quantitative work.
 
-## Reading a cube
+## Example 1. Compare a bright region with its surroundings
 
 ``` r
 
@@ -213,8 +214,14 @@ background across the eight bands from 500 to 535 nm. Both curves peak
 at 515 nm, the disc at about 0.39 and the background at about
 0.24.](tivis_files/figure-html/first-look-1.png)
 
-Reading a subset of bands is often enough, for instance when building an
-RGB composite:
+The threshold defines a bright region in band 4. The resulting
+difference at that same band is partly a consequence of this selection.
+For an independent comparison, define regions before examining the
+intensity.
+
+Selecting fewer bands limits the memory needed for the result. These
+three positions form a spectral subset. Their short wavelength range
+cannot provide a natural-colour RGB image.
 
 ``` r
 
@@ -243,6 +250,84 @@ declared <- tivis_read_cube_profiled(f, wavelengths = seq(500, 535, by = 5))
 attr(declared, "wavelength_evidence")
 #> [1] "caller_declared"
 ```
+
+## Example 2. Recover the same region from tiles and display coordinates
+
+Imagine that an independent orientation target established a bottom-up
+storage order. This is a declared convention for the synthetic exercise.
+The marked corner moves between storage and display. Its spectral values
+must remain identical.
+
+``` r
+
+layout_profile <- tivis_profile(f, list(row_order = "bottom_up"))
+display <- tivis_read_window(f, bands = 4L, profile = layout_profile,
+                             space = "display")
+corner <- tivis_read_window(f, 2:4, 12:15, 4L, layout_profile, "display")
+stored <- tivis_read_window(f, 11:9, 12:15, 4L)
+stopifnot(identical(corner$data, stored$data),
+          identical(corner$source_rows, 11:9))
+data.frame(display = corner$rows, storage = corner$source_rows)
+#>   display storage
+#> 1       2      11
+#> 2       3      10
+#> 3       4       9
+```
+
+``` r
+
+op <- par(mfrow = c(1, 2), mar = c(4, 3.6, 2.4, 0.6), cex = 0.85)
+draw_grid <- function(z, y, title) {
+  image(1:16, 1:12, t(z), ylim = c(12.5, 0.5), asp = 1,
+        col = pal, zlim = range(band), xlab = "Column",
+        ylab = "Row", main = title, las = 1)
+  rect(11.5, y - 0.5, 15.5, y + 2.5, border = "#173451", lwd = 4)
+  rect(11.5, y - 0.5, 15.5, y + 2.5, border = "white", lwd = 2)
+}
+draw_grid(band, 9, "Storage rows 9 to 11")
+draw_grid(display$data[, , 1], 2, "Display rows 2 to 4")
+```
+
+![The same twelve samples are outlined near the lower right in storage
+and the upper right in display space. Their column positions do not
+change.](tivis_files/figure-html/display-pair-1.png)
+
+``` r
+
+par(op)
+```
+
+Use a tiled walk to calculate a mean without keeping the whole cube.
+Edge tiles contain fewer pixels. Returning a sum and count for each tile
+gives every supported pixel equal weight. The function checks
+acquisition context between callbacks. A changed log interrupts the
+walk.
+
+``` r
+
+parts <- tivis_map_windows(f, function(w) {
+  valid <- tivis_numeric_support(w)$valid
+  keep <- !is.na(valid) & valid
+  c(total = sum(w$data[keep]), n = sum(keep),
+    unknown = sum(is.na(valid)), bytes = w$bytes_read)
+}, tile = c(5, 7), bands = 4L, profile = layout_profile, space = "display")
+tiles <- do.call(rbind, parts)
+totals <- colSums(tiles)
+weighted <- sum(tiles[, "total"]) / sum(tiles[, "n"])
+stopifnot(nrow(tiles) == 9, totals["n"] == length(band),
+          totals["unknown"] == 0, isTRUE(all.equal(weighted, mean(band))))
+totals
+#>      total          n    unknown      bytes 
+#>   58.75493  192.00000    0.00000 6144.00000
+c(weighted = weighted, equal_tile_weight = mean(tiles[, "total"] / tiles[, "n"]))
+#>          weighted equal_tile_weight 
+#>         0.3060153         0.3008328
+```
+
+There are 192 selected values. The reader still reads all eight bands of
+each pixel because its spectrum occupies contiguous bytes. The
+6,144-byte payload count excludes the header and metadata. Tiling limits
+the working array and makes the denominator visible.
 
 ## Acquisition metadata
 
@@ -322,7 +407,6 @@ ref <- tivis_reference(f, certificate, sha(certificate), files)
 w <- tivis_read_reference(f, ref, certificate, files, 1:2, 1:3, c(2, 1))
 w$wavelengths
 #> [1] 507 502
-unlink(c(protocol, certificate))
 ```
 
 The two selected bands have centres of 507 and 502 nm in that order.
@@ -341,10 +425,79 @@ available for inspection only. See
 for the complete format. Do not apply a second white correction to a
 Suite reflectance export.
 
+## Example 3. Attach external quality evidence to a window
+
+For the synthetic example, suppose a reviewer excluded a central region
+independently of its observed intensity. Use one byte per storage pixel
+and pin that file alongside the axis certificate. This example leaves
+the scale unknown. It shows what an external mask changes and why the
+original numeric support should stay available.
+
+``` r
+
+qa_file <- tempfile()
+qa <- matrix(TRUE, 12, 16)
+qa[4:9, 6:11] <- FALSE
+writeBin(as.raw(qa), qa_file)
+tab$qa_sha256 <- sha(qa_file)
+utils::write.csv(tab, certificate, row.names = FALSE)
+files <- c(files, qa = qa_file)
+review <- tivis_reference(f, certificate, sha(certificate), files,
+                          profile = layout_profile)
+checked <- tivis_read_reference(f, review, certificate, files, space = "display")
+support <- tivis_numeric_support(checked)
+stopifnot(identical(checked$qa, qa[12:1, ]),
+          is.null(support$quality), !support$calibrated,
+          all(support$valid), sum(checked$qa) == 156)
+data.frame(delivered = length(checked$qa), retained = sum(checked$qa),
+           excluded = sum(!checked$qa))
+#>   delivered retained excluded
+#> 1       192      156       36
+```
+
+``` r
+
+axis_nm <- checked$wavelengths
+all_mean <- apply(checked$data, 3, mean)
+review_mean <- apply(checked$data, 3, function(x) mean(x[checked$qa]))
+op <- par(mar = c(4, 4.5, 1.5, 0.7))
+plot(axis_nm, all_mean, type = "b", pch = 16, col = "#1565c0", lwd = 2,
+     ylim = range(all_mean, review_mean) + c(-0.02, 0.05), las = 1,
+     xlab = "Synthetic certificate wavelength (nm)", ylab = "Mean stored value")
+lines(axis_nm, review_mean, type = "b", pch = 17, col = "#00796b", lwd = 2, lty = 2)
+legend("top", horiz = TRUE, bty = "n", pch = c(16, 17), lty = c(1, 2),
+       col = c("#1565c0", "#00796b"), legend = c("All 192", "Retained 156"))
+```
+
+![The mean spectrum over all 192 positions exceeds the mean over the 156
+retained positions. The two curves follow the same eight-band
+pattern.](tivis_files/figure-html/external-change-1.png)
+
+``` r
+
+par(op)
+```
+
+The two means describe different regions. Their difference tells us how
+sensitive this summary is to the specified exclusion. It does not show
+that the exported pixels are defective. A changed mask should invalidate
+the binding even if the image and log still match.
+
+``` r
+
+writeBin(as.raw(!qa), qa_file)
+denied <- tryCatch({
+  tivis_verify_reference(f, review, certificate, files)
+  FALSE
+}, error = function(e) grepl("digest mismatch", conditionMessage(e)))
+stopifnot(denied)
+unlink(c(protocol, certificate, qa_file))
+```
+
 ## Whole recordings and archives
 
 [`tivis_measurement()`](https://cttir.github.io/tivis.r/reference/tivis_measurement.md)
-bundles the cube with everything stored beside it:
+bundles the cube with the available companion files.
 
 ``` r
 
@@ -372,13 +525,20 @@ tivis_parse_timestamp("2000_01_01_12_00_00_SpecCube.dat", tz = "Europe/Berlin")
 
 For a real archive,
 [`tivis_list_measurements()`](https://cttir.github.io/tivis.r/reference/tivis_list_measurements.md)
-walks the tree and returns one row per recording, reading only headers:
+walks the tree and returns one row per recording, reading only headers.
+For content hashes, occurrence identity and exact log associations, use
+[`tivis_manifest()`](https://cttir.github.io/tivis.r/reference/tivis_manifest.md).
+Rebuild a manifest after moving a file or changing an archive member.
 
 ``` r
 
 ms <- tivis_list_measurements("/archive/tivita")
 nrow(ms)
 unique(paste(ms$width, ms$height, ms$bands))
+inventory <- tivis_manifest("/archive/tivita", archives = TRUE)
+tivis_with_record(inventory[1L, ], function(path) {
+  tivis_numeric_support(tivis_read_window(path, 1:4, 1:4, 1L))$context
+})
 ```
 
 ## A note on the format

@@ -111,7 +111,9 @@ and named assets. The unmatched_logs attribute contains orphan log names.
 The context and log_sha256 columns record <code><a href="tivis_numeric_support.html">tivis_numeric_support()</a></code>
 evidence. The callback also verifies the log digest when this column
 is present. Rebuild older manifests to enable this check.
-The callback form returns the result of FUN.</p>
+The callback form returns the result of FUN. If present, the occurrence
+digest must match the path, member and source before the callback.
+Rebuild the manifest after moving a file.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
