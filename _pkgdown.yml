@@ -24,6 +24,9 @@ reference:
     contents:
       - tivis_read_cube
       - tivis_read_cube_profiled
+      - tivis_profile
+      - tivis_numeric_support
+      - tivis_reference
       - tivis_read_header
       - tivis_get_wavelengths
 
@@ -34,6 +37,7 @@ reference:
     contents:
       - tivis_measurement
       - tivis_list_measurements
+      - tivis_manifest
       - tivis_get_metadata
       - tivis_reference_images
       - tivis_parse_timestamp

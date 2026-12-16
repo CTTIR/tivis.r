@@ -1,6 +1,8 @@
 ---
 title: "Reading TIVITA recordings with tivis.r"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Reading TIVITA recordings with tivis.r}
   %\VignetteEngine{knitr::rmarkdown}
@@ -41,6 +43,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(tivis.r)
 ```
 
+**CTTIR · Hyperspectral imaging** · [tivis.r](https://github.com/CTTIR/tivis.r) · [Suite](https://github.com/CTTIR/hyperloom)
+
+Read a small scan, check its coordinate order and compare two regions.
+The bundled recording lets you run each step locally.
+
 The Diaspective Vision TIVITA Suite writes each capture as a directory
 containing a binary `*_SpecCube.dat` cube, a `*_meta.log` acquisition record,
 and a set of PNG parameter maps the Suite computed itself. `tivis.r` reads all
@@ -70,6 +77,63 @@ is `(width, height, bands)`, but the array you get back is
 `(rows, cols, bands)` — height first — to match the convention used by
 `hyperspectR::hsi_cube()`.
 
+## Read a bounded window
+
+Choose rows, columns and native band positions explicitly. This example
+keeps the third dimension even when a selection contains a single band.
+
+```{r native-window}
+part <- tivis_read_window(f, rows = 1:2, cols = 1:3, bands = 4L)
+dim(part$data)
+part$wavelengths
+part$profile$evidence$wavelengths
+```
+
+The header alone cannot establish a wavelength. For the bundled example,
+declare the nominal axis explicitly and compare the same native samples.
+
+```{r declared-window}
+profile <- tivis_profile(f, list(wavelengths = seq(500, 535, 5)))
+known <- tivis_read_window(f, 1:2, 1:3, 4L, profile = profile)
+known$wavelengths
+identical(part$data, known$data)
+```
+
+## Keep sample support separate from acquisition quality
+
+Use the full QC record to check a second read. The log digest covers its
+original bytes, including fields outside the parsed summary. A new log,
+a missing previous log or changed content requires rechecking the source.
+The profile digest and log digest have distinct roles. Neither identifies
+the cube payload. Use a fresh `tivis_manifest()` for file identity.
+
+```{r support}
+evidence <- tivis_numeric_support(part)
+evidence$context
+evidence$qc$mode
+table(evidence$valid, useNA = "always")
+next_part <- tivis_read_window(f, 3:4, 1:3, 4L)
+next_support <- tivis_numeric_support(next_part, expected_qc = evidence$qc)
+stopifnot(is.null(next_support$quality), !next_support$calibrated)
+```
+
+Every delivered position has spatial support. Numeric support varies
+by band. Nonfinite samples are always excluded. For a finite sample use
+the following acquisition rules.
+
+| Context | Numeric support | Interpretation |
+| --- | --- | --- |
+| `missing`, `incomplete` | TRUE | The detector result is absent or inconclusive. |
+| `ambient_clear` | TRUE | The flag is false and the reported count is zero. |
+| `ambient_warning` | TRUE | A positive flag or count needs separate review. |
+| `conflict`, `malformed` | NA | Resolve the log before using finite samples. |
+
+Keep only explicit TRUE values for a numeric calculation and report the
+unknown denominator separately. A study may also exclude entire acquisitions
+according to a predefined policy. A detector count provides no coordinates
+for a pixel mask. The mode in a log provides no radiometric scale. Verify
+calibration, wavelengths and quality independently for quantitative work.
+
 ## Reading a cube
 
 ```{r}
@@ -78,16 +142,17 @@ dim(cube)
 range(attr(cube, "wavelengths"))
 ```
 
-The wavelength axis is attached as an attribute. It is the nominal axis of
-the camera, 500–995 nm in 5 nm steps across the native 100 bands; the file
-itself stores no wavelengths.
+The convenience reader attaches its nominal wavelength convention as an
+attribute. For 100 bands it assumes 500–995 nm in 5 nm steps. The file
+header stores no wavelengths. Use a declared profile for spectral work.
 
 ```{r}
 head(tivis_get_wavelengths(100L))
 ```
 
 The array is ordinary R data, so base graphics are enough for a first look.
-Row 1 is the top of the image, which is why the y axis below runs downwards.
+This plot places storage row 1 at the top. Confirm the display orientation
+for each acquisition before interpreting coordinates.
 The bundled example is a synthetic 16 × 12 pixel cube with eight bands: a
 disc of higher reflectance on a diagonal gradient. The colour key gives the
 scale.
@@ -183,6 +248,54 @@ meta$SW$Version
 meta$Camera$CamID
 ```
 
+## External reference material
+
+An independent record of band centres can resolve an uncertain axis
+without changing the original samples. This exercise creates a synthetic
+certificate for the eight-band fixture. In a real study, check the
+issuer, signal type, instrument, setup, exposure units, temporal coverage
+and uncertainty budget. Keep the approved digest separately. Calculating
+a digest from a file of unknown origin cannot establish authenticity.
+
+```{r}
+# Demonstration with a synthetic axis. A real pin must come from review.
+f <- tivis_example_file()
+sha <- function(path) digest::digest(file = path, algo = "sha256")
+protocol <- tempfile()
+certificate <- tempfile()
+writeLines("Synthetic axis example", protocol)
+tab <- data.frame(
+  role = "sample", source_sha256 = sha(f),
+  log_sha256 = sha(sub("SpecCube.dat$", "meta.log", f)),
+  sensor_id = "0000-00000", grid_id = "example", response_id = "fixture",
+  setup_id = "test", integration_time_ms = "none", analog_gain = "none",
+  digital_gain = "none", temperature_c = "none", protocol_sha256 = sha(protocol),
+  method = "axis", signal = "native", scale = "none", scale_uncertainty = "none",
+  qa_sha256 = "none", wavelengths_nm = paste(seq(502, 537, 5), collapse = "|"),
+  uncertainty_nm = paste(rep(0.5, 8), collapse = "|"))
+utils::write.csv(tab, certificate, row.names = FALSE)
+files <- c(protocol = protocol)
+ref <- tivis_reference(f, certificate, sha(certificate), files)
+w <- tivis_read_reference(f, ref, certificate, files, 1:2, 1:3, c(2, 1))
+w$wavelengths
+unlink(c(protocol, certificate))
+```
+
+The two selected bands have centres of 507 and 502 nm in that order.
+Their standard uncertainties are stored in native order. Select them
+with `w$reference$uncertainty_nm[w$bands]`. The example has no quality
+mask and no multiplier. An absent mask remains unknown.
+
+For a reviewed reflectance multiplier, the `scale` method requires the
+corresponding positive standard uncertainty, clear acquisition context
+and independent pixel QA. For an uncorrected linear instrument, `pair`
+pins the sample, white and dark cubes and checks their conditions.
+Review all three masks before any calculation. A pair without all three
+masks, explicit linear modes and clear ambient evidence remains available
+for inspection only.
+See `?tivis_reference` for the complete format. Do not apply a second
+white correction to a Suite reflectance export.
+
 ## Whole recordings and archives
 
 `tivis_measurement()` bundles the cube with everything stored beside it:
@@ -214,7 +327,7 @@ unique(paste(ms$width, ms$height, ms$bands))
 
 ## A note on the format
 
-TIVITA does not publish a specification. The layout implemented here was
+The layout implemented here was
 determined empirically, by measuring the periodicity of the sample stream of
 real recordings. The autocorrelation of the raw stream peaks at lag 100
 (r = 0.95), the band count, with harmonics at 200, 300 and 400: all bands of
@@ -224,10 +337,9 @@ the width: pixels run down columns, not across rows.
 
 An earlier version of this vignette said the layout and the wavelength axis
 had been validated against the Suite's own `_RGB-Image.png` export. That
-comparison was withdrawn. The exported image is rotated and rescaled relative
-to the cube, so it cannot serve as pixel-level ground truth. The wavelength
-axis is therefore the nominal one, an assumption of the reader rather than
-something measured from the file.
+comparison was withdrawn. The exported image may carry labels or
+margins. Establish registration independently. The nominal wavelength
+axis is an assumption of the convenience reader.
 
 This matters because the failure mode is silent. `array()` recycles without
 complaint, so a reader with the wrong dimensions or sample type still returns a

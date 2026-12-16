@@ -9,6 +9,8 @@
 
 Zenodo DOI reserved for the release: `10.5281/zenodo.21889970` (not yet published).
 
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/) · [hyperloom](https://github.com/CTTIR/hyperloom)
+
 Read hyperspectral recordings written by the **Diaspective Vision TIVITA
 Suite**, used for intraoperative tissue and perfusion imaging.
 
@@ -21,6 +23,47 @@ code** — nothing to install beyond R itself.
 Both packages feed [`hyperspectR`](https://github.com/CTTIR/hyperspectR), which
 owns the `hsi_cube` class and the analysis pipeline.
 
+## Quickstart
+
+Use the bundled example to inspect the header and read two bands from a
+small window. Rows and columns start at one in storage order.
+
+```r
+library(tivis.r)
+file <- tivis_example_file()
+tivis_read_header(file)
+window <- tivis_read_window(file, rows = 1:2, cols = 1:3, bands = c(1L, 4L))
+dim(window$data)
+window$wavelengths
+support <- tivis_numeric_support(window)
+table(support$valid, useNA = "always")
+support$context
+```
+
+The result has two rows, three columns and two bands. Wavelengths stay
+unknown until a source profile supplies them. Numeric support means the
+sample was delivered and finite. The reader retains signed, zero and
+above-one values. Missing logs stay explicit. A positive ambient count or
+detector flag warns about the acquisition without locating affected pixels.
+Conflicting or malformed logs make finite samples unresolved. No vendor
+quality plane or physical conversion is inferred.
+
+## External reference material
+
+Use [the certificate example](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material)
+when a reviewed protocol supplies band centres, a reflectance multiplier
+or separate linear raw measurements. `tivis_reference()` binds the reviewed
+files by SHA-256. `tivis_read_reference()` rechecks them and returns native
+values together with the external masks and uncertainties. A reflectance
+label alone supplies neither an absolute scale nor a raw reference pair.
+
+## Guides
+
+| Guide | What you will learn |
+|:--|:--|
+| [Read a TIVITA scan](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd) | Inspect the file layout, choose a wavelength axis and compare regions. |
+| [Recorded replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd) | Distinguish a registered scan series from a continuous recording. |
+
 ## Installation
 
 ```r
@@ -28,7 +71,7 @@ owns the `hsi_cube` class and the analysis pipeline.
 remotes::install_github("CTTIR/tivis.r")
 ```
 
-## Usage
+## Work with a recording archive
 
 ```r
 library(tivis.r)
@@ -63,8 +106,7 @@ without clinical data: `tivis_read_cube(tivis_example_file())`. See
 
 ## The file format
 
-TIVITA does not publish a specification, so the format was determined
-empirically:
+The reader uses the layout observed in SpecCube recordings.
 
 | | |
 |---|---|
@@ -73,12 +115,11 @@ empirically:
 | Band order | band-interleaved-by-pixel (all bands of a pixel contiguous) |
 | Pixel order | **column-major** — y varies fastest |
 | Wavelengths | not stored in the file; the reader attaches the nominal axis, 500–995 nm in 5 nm steps (100 bands) |
-| Values | calibrated reflectance; may fall slightly outside `[0, 1]` |
+| Values | Native samples. A reflectance mode entry alone cannot establish calibration. |
 
-The header decodes to `640, 480, 100` and the file size equals
-`12 + 640 × 480 × 100 × 4` exactly. Big-endian `float32` gives physically
-plausible reflectance with no non-finite values; little-endian gives thousands
-of `NaN`.
+A standard `640, 480, 100` header implies exactly
+`12 + 640 × 480 × 100 × 4` bytes. The dimensions alone cannot establish
+a wavelength axis or spatial registration.
 
 The two ordering questions were settled by measuring the sample stream
 directly rather than guessing. Autocorrelation of the raw stream peaks at
@@ -97,18 +138,13 @@ recording. The figure came from correlating **downsampled** images, and the
 reference is dominated by horizontal structure that survives horizontal
 tiling — so an image tiled four times across still scored 0.86.
 
-The vendor PNG turned out to be unusable as ground truth anyway: it is
-rendered at a different size, carries a title bar, and is rotated relative to
-the cube, so even the *correct* layout correlates with it at roughly zero. The
-thing that actually settled the format was looking at the image, and then
-measuring the sample stream's own periodicity — no reference required.
-
-Getting this wrong is easy to miss, because `array()` recycles silently: a
-reader with the wrong ordering still returns a full-size, plausible-looking
-cube. `tivis_read_header()` therefore validates the file size against the
-header, and the tests pin the x/y mapping with an asymmetric feature rather
-than only round-tripping the writer against the reader — which is what let the
-earlier error pass a green suite.
+The [independent DKFZ reader](https://github.com/IMSY-DKFZ/htc/blob/main/htc/tivita/hsi.py)
+also decodes a big-endian header and float32 samples. For display it
+reverses the second file axis and swaps the spatial axes. In tivis.r,
+storage reads retain the original row order. For an export confirmed to
+use that display convention, declare `row_order = "bottom_up"` and request
+`space = "display"` once. The Suite PNG can have a different size and carry
+labels. Validate the crop and registration before using its coordinates.
 
 ## Related packages
 

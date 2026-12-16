@@ -1,3 +1,23 @@
+# tivis.r (development version)
+
+* `tivis_reference()` binds an external calibration certificate, protocol
+  and optional quality masks to one acquisition. Use `tivis_read_reference()`
+  to read native samples with a reviewed axis, multiplier or raw reference
+  pair. This leaves ordinary SpecCube reads unchanged.
+* `tivis_numeric_support()` separates finite stored samples from acquisition
+  warnings and unavailable pixel quality. Conflicting or malformed logs
+  leave finite support unresolved. No physical scale is inferred.
+* New manifests and windows carry a metadata SHA-256 digest so readers
+  can detect a changed or removed log independently of cube identity.
+
+* Use `tivis_profile()` and `tivis_read_window()` for evidence-aware,
+  bounded reads in storage or explicitly declared display space. Native
+  values and their locations are preserved. `tivis_map_windows()` walks
+  tiles without a whole-cube allocation.
+* `tivis_manifest()` and `tivis_with_record()` separate occurrences from
+  content, retain original log evidence and inspect optional ZIP members.
+  Manifests may contain sensitive metadata and are for local use.
+
 # tivis.r 0.2.0
 
 ## Bug fixes

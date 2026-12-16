@@ -84,7 +84,10 @@ tivis_get_metadata <- function(path) {
       call = call
     )
   }
-  lines <- readLines(path, warn = FALSE)
+  .decode_log_lines(readLines(path, warn = FALSE))
+}
+
+.decode_log_lines <- function(lines) {
   legacy <- !validUTF8(lines)
   lines[legacy] <- iconv(lines[legacy], from = "latin1", to = "UTF-8")
   Encoding(lines) <- "UTF-8"
