@@ -24,6 +24,10 @@
 #'   and byte count (payload reads only), or a list of callback results.
 #'   Window QC carries the acquisition context and log digest. The
 #'   context_id binds the QC snapshot and profile for [tivis_numeric_support()].
+#'   selection_id checks the coordinate convention, requested and source
+#'   positions, and selected wavelengths. Neither digest covers the samples.
+#'   Use immutable sources during a tiled walk. A change to the acquisition
+#'   context between tiles aborts the walk before another callback.
 #' @examples
 #' path <- tivis_example_file()
 #' profile <- tivis_profile(path, list(row_order = "bottom_up"))
@@ -136,7 +140,7 @@ tivis_profile <- function(header, declaration = list(), evidence = list()) {
 
 .tivis_axis <- function(x, n) {
   if (is.null(x)) return(seq_len(n))
-  if (!is.numeric(x) || !length(x) || any(!is.finite(x) | x != floor(x) |
+  if (!is.numeric(x) || !is.null(dim(x)) || !length(x) || any(!is.finite(x) | x != floor(x) |
       x < 1 | x > n)) cli::cli_abort("Indices must be in-range whole numbers.")
   as.integer(x)
 }
@@ -184,10 +188,12 @@ tivis_read_window <- function(path, rows = NULL, cols = NULL, bands = NULL,
   flags[data > 1] <- 4L
   flags[data == 0] <- 8L
   flags[!is.finite(data)] <- 1L
-  list(data = data, rows = rows, cols = cols, bands = bands, space = space,
-       source_rows = sy, source_cols = cols, wavelengths = p$wavelengths[bands],
-       profile = p, flags = flags, qc = qc, bytes_read = bytes,
-       context_id = .tivis_context_id(qc, p$id))
+  w <- list(data = data, rows = rows, cols = cols, bands = bands, space = space,
+            source_rows = sy, source_cols = cols, wavelengths = p$wavelengths[bands],
+            profile = p, flags = flags, qc = qc, bytes_read = bytes,
+            context_id = .tivis_context_id(qc, p$id))
+  w$selection_id <- .tivis_selection_id(w)
+  w
 }
 
 #' @rdname tivis_profile
@@ -199,10 +205,15 @@ tivis_map_windows <- function(path, FUN, tile = c(64L, 64L), bands = NULL,
   if (length(tile) != 2L) cli::cli_abort("Expected two tile dimensions.")
   space <- match.arg(space)
   out <- list()
+  context <- NULL
   for (y in seq(1, h$height, by = tile[1])) {
     for (x in seq(1, h$width, by = tile[2])) {
       w <- tivis_read_window(path, y:min(h$height, y + tile[1] - 1),
                              x:min(h$width, x + tile[2] - 1), bands, profile, space)
+      if (is.null(context)) context <- w$context_id
+      if (!identical(w$context_id, context)) {
+        cli::cli_abort("Acquisition context changed between tiles.")
+      }
       out[length(out) + 1L] <- list(FUN(w, ...))
     }
   }

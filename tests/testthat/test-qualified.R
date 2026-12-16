@@ -61,3 +61,34 @@ test_that("ZIP callbacks keep identity and remove temporary members", {
   expect_error(tivis_with_record(m[i, ], identity), "Stale")
   expect_error(tivis_manifest(d, archives = TRUE, max_bytes = 12), "budget")
 })
+
+test_that("a matching cube digest cannot redirect a manifest occurrence", {
+  d <- withr::local_tempdir()
+  for (k in c("a", "b")) {
+    write_cube(coordinate_cube(3, 4, 5), file.path(d, paste0(k, "_SpecCube.dat")))
+  }
+  m <- tivis_manifest(d)
+  expect_identical(tivis_with_record(m[1L, ], identity), m$path[1L])
+  m$path[1L] <- m$path[2L]
+  expect_error(tivis_with_record(m[1L, ], identity), "occurrence")
+  m$member[1L] <- "other"
+  expect_error(tivis_with_record(m[1L, ], identity), "occurrence")
+})
+
+test_that("tile callbacks never combine successive versions of a log", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "tiny_SpecCube.dat")
+  log <- file.path(d, "tiny_meta.log")
+  write_cube(coordinate_cube(5, 6, 3), f)
+  writeLines(c("[Camera]", "Exposure=9", "Other=A"), log)
+  n <- 0L
+  consume <- function(w) {
+    n <<- n + 1L
+    writeLines(c("[Camera]", "Exposure=9", "Other=B"), log)
+    w$qc$exposure
+  }
+  expect_error(tivis_map_windows(f, consume, tile = c(2, 4)), "context")
+  expect_equal(n, 1)
+  expect_length(tivis_map_windows(f, function(w) NULL, tile = c(2, 4)), 6)
+  expect_error(tivis_read_window(f, matrix(1)), "whole")
+})

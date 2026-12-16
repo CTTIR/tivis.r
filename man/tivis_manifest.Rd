@@ -32,7 +32,9 @@ and named assets. The unmatched_logs attribute contains orphan log names.
 The context and log_sha256 columns record \code{\link[=tivis_numeric_support]{tivis_numeric_support()}}
 evidence. The callback also verifies the log digest when this column
 is present. Rebuild older manifests to enable this check.
-The callback form returns the result of FUN.
+The callback form returns the result of FUN. If present, the occurrence
+digest must match the path, member and source before the callback.
+Rebuild the manifest after moving a file.
 }
 \description{
 Source identity is a SHA-256 digest of the cube. Occurrence identity

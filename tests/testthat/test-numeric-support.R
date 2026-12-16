@@ -108,3 +108,19 @@ test_that("logs cannot silently use an empty mode or a log-shaped directory", {
   dir.create(log)
   expect_error(tivis_read_window(f), "directory")
 })
+
+test_that("support detects changes to coordinates, order and wavelength evidence", {
+  f <- tivis_example_file()
+  p <- tivis_profile(f, list(row_order = "bottom_up", wavelengths = seq(500, 535, 5)))
+  w <- tivis_read_window(f, 1:3, 4:6, c(8, 2, 2), p, "display")
+  expect_true(all(tivis_numeric_support(w)$valid))
+  for (k in c("rows", "cols", "bands", "wavelengths", "source_rows", "source_cols")) {
+    changed <- w
+    changed[[k]] <- rev(w[[k]])
+    expect_error(tivis_numeric_support(changed), "selection")
+  }
+  w$space <- "storage"
+  expect_error(tivis_numeric_support(w), "selection")
+  w$selection_id <- NULL
+  expect_error(tivis_numeric_support(w), "selection")
+})

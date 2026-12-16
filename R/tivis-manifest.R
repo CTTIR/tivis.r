@@ -151,7 +151,9 @@
 #'   The context and log_sha256 columns record [tivis_numeric_support()]
 #'   evidence. The callback also verifies the log digest when this column
 #'   is present. Rebuild older manifests to enable this check.
-#'   The callback form returns the result of FUN.
+#'   The callback form returns the result of FUN. If present, the occurrence
+#'   digest must match the path, member and source before the callback.
+#'   Rebuild the manifest after moving a file.
 #' @export
 tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1024^3) {
   if (!dir.exists(root)) cli::cli_abort("Expected a directory.")
@@ -206,6 +208,16 @@ tivis_with_record <- function(record, FUN, ..., max_bytes = 1024^3) {
   if (!is.data.frame(record) || nrow(record) != 1L ||
       !all(c("path", "member", "source_id") %in% names(record))) {
     cli::cli_abort("Expected one manifest row.")
+  }
+  if ("occurrence_id" %in% names(record)) {
+    key <- if (is.na(record$member)) {
+      list("", record$path, record$source_id)
+    } else {
+      list(record$path, record$member, record$source_id)
+    }
+    if (!identical(digest::digest(key, algo = "sha256"), record$occurrence_id)) {
+      cli::cli_abort("Stale occurrence digest. Rebuild the manifest.")
+    }
   }
   checked <- function(path) {
     if (!identical(digest::digest(file = path, algo = "sha256"), record$source_id)) {

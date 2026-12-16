@@ -4,6 +4,12 @@
   digest::digest(list(qc, profile_id), algo = "sha256", serializeVersion = 2L)
 }
 
+.tivis_selection_id <- function(window) {
+  key <- c("context_id", "rows", "cols", "bands", "space",
+           "source_rows", "source_cols", "wavelengths")
+  digest::digest(window[key], algo = "sha256", serializeVersion = 2L)
+}
+
 #' Numeric support for a native SpecCube window
 #'
 #' Reports the support of stored samples independently of radiometric
@@ -32,7 +38,9 @@
 #' `incomplete`. These states describe the acquisition, never individual
 #' affected pixels. No quality, exposure unit or calibration is inferred.
 #' The optional comparison checks the supplied snapshots. Read a fresh
-#' window to detect subsequent changes on disk.
+#' window to detect subsequent changes on disk. A selection digest guards
+#' against accidental changes to coordinates and wavelengths. Re-read
+#' windows created before this field was added.
 #' @examples
 #' f <- tivis_example_file()
 #' first <- tivis_read_window(f, 1:2, 1:3, 1:2)
@@ -61,6 +69,9 @@ tivis_numeric_support <- function(window, expected_qc = NULL) {
       !identical(window$context_id, .tivis_context_id(qc, p$id)) ||
       (!is.null(expected_qc) && !identical(qc, expected_qc))) {
     cli::cli_abort("Missing or changed acquisition context. Read a fresh window.")
+  }
+  if (!identical(window[["selection_id"]], .tivis_selection_id(window))) {
+    cli::cli_abort("Missing or changed window selection. Read a fresh window.")
   }
   valid <- is.finite(window$data)
   if (qc$context %in% c("conflict", "malformed")) valid[valid] <- NA
