@@ -54,6 +54,8 @@ the iteration bounded.}
 \value{
 A layout profile, a list of data, flags, source coordinates, QC
 and byte count (payload reads only), or a list of callback results.
+Window QC carries the acquisition context and log digest. The
+context_id binds the QC snapshot and profile for \code{\link[=tivis_numeric_support]{tivis_numeric_support()}}.
 }
 \description{
 Only native big-endian SpecCube files are accepted. The affine matrix maps

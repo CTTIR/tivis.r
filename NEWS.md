@@ -1,5 +1,11 @@
 # tivis.r (development version)
 
+* `tivis_numeric_support()` separates finite stored samples from acquisition
+  warnings and unavailable pixel quality. Conflicting or malformed logs
+  leave finite support unresolved. No physical scale is inferred.
+* New manifests and windows carry a metadata SHA-256 digest so readers
+  can detect a changed or removed log independently of cube identity.
+
 * Use `tivis_profile()` and `tivis_read_window()` for evidence-aware,
   bounded reads in storage or explicitly declared display space. Native
   values and their locations are preserved. `tivis_map_windows()` walks

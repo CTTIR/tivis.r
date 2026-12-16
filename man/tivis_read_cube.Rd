@@ -48,12 +48,13 @@ Device/export qualification requires an independent geometry fixture.
 }
 
 An earlier comparison with the Suite's \verb{_RGB-Image.png} export was
-withdrawn as evidence: that image is rotated and rescaled relative to the
-cube and cannot serve as pixel-level ground truth (see \code{NEWS.md}).
+withdrawn. Display exports may include margins and labels. Establish
+spatial registration independently before transferring pixel locations.
 
-Values are calibrated reflectance. They are normally within \verb{[0, 1]} but may
-fall slightly below zero or exceed one in specular and saturated regions, so
-the reader does not clamp them.
+The header does not establish a physical scale. Samples retain their
+stored values, including negative values and values above one. Use
+\code{\link[=tivis_read_window]{tivis_read_window()}} and \code{\link[=tivis_numeric_support]{tivis_numeric_support()}} to check support
+and acquisition evidence before interpreting them.
 }
 
 \section{Memory}{

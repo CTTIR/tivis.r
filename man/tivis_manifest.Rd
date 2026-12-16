@@ -29,6 +29,9 @@ exist only during the call.}
 \value{
 A data frame of occurrences with list columns for private metadata
 and named assets. The unmatched_logs attribute contains orphan log names.
+The context and log_sha256 columns record \code{\link[=tivis_numeric_support]{tivis_numeric_support()}}
+evidence. The callback also verifies the log digest when this column
+is present. Rebuild older manifests to enable this check.
 The callback form returns the result of FUN.
 }
 \description{

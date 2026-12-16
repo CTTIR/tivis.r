@@ -22,6 +22,8 @@
 #' @param ... Additional arguments to FUN.
 #' @return A layout profile, a list of data, flags, source coordinates, QC
 #'   and byte count (payload reads only), or a list of callback results.
+#'   Window QC carries the acquisition context and log digest. The
+#'   context_id binds the QC snapshot and profile for [tivis_numeric_support()].
 #' @examples
 #' path <- tivis_example_file()
 #' profile <- tivis_profile(path, list(row_order = "bottom_up"))
@@ -33,6 +35,10 @@ tivis_profile <- function(header, declaration = list(), evidence = list()) {
     qc <- .tivis_log(.tivis_log_path(header))$qc
     header <- tivis_read_header(header)
   }
+  .tivis_build_profile(header, declaration, evidence, qc)
+}
+
+.tivis_build_profile <- function(header, declaration, evidence, qc) {
   fields <- c("width", "height", "bands")
   ok <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
   if (!is.list(header) || !all(vapply(header[fields], ok, logical(1)))) {
@@ -102,13 +108,20 @@ tivis_profile <- function(header, declaration = list(), evidence = list()) {
   structure(p, class = "tivis_profile")
 }
 
-.tivis_validate_profile <- function(p, h, qc) {
+.tivis_profile_id <- function(p) {
+  if (!inherits(p, "tivis_profile") || !is.list(p)) cli::cli_abort("Invalid profile.")
   key <- p$id
   check <- unclass(p)
   check$id <- NULL
-  if (!inherits(p, "tivis_profile") ||
-      !identical(key, digest::digest(check, algo = "sha256", serializeVersion = 2L)) ||
-      !isTRUE(p$width == h$width && p$height == h$height && p$bands == h$bands)) {
+  if (!identical(key, digest::digest(check, algo = "sha256", serializeVersion = 2L))) {
+    cli::cli_abort("Stale profile or dimension mismatch.")
+  }
+  key
+}
+
+.tivis_validate_profile <- function(p, h, qc) {
+  .tivis_profile_id(p)
+  if (!isTRUE(p$width == h$width && p$height == h$height && p$bands == h$bands)) {
     cli::cli_abort("Stale profile or dimension mismatch.")
   }
   if ((p$evidence$value_unit == "log" && p$value_unit != qc$mode) ||
@@ -132,7 +145,7 @@ tivis_read_window <- function(path, rows = NULL, cols = NULL, bands = NULL,
   h <- tivis_read_header(path)
   space <- match.arg(space)
   qc <- .tivis_log(.tivis_log_path(path))$qc
-  if (is.null(profile)) profile <- tivis_profile(path)
+  if (is.null(profile)) profile <- .tivis_build_profile(h, list(), list(), qc)
   p <- .tivis_validate_profile(profile, h, qc)
   rows <- .tivis_axis(rows, h$height)
   cols <- .tivis_axis(cols, h$width)
@@ -167,7 +180,8 @@ tivis_read_window <- function(path, rows = NULL, cols = NULL, bands = NULL,
   flags[!is.finite(data)] <- 1L
   list(data = data, rows = rows, cols = cols, bands = bands, space = space,
        source_rows = sy, source_cols = cols, wavelengths = p$wavelengths[bands],
-       profile = p, flags = flags, qc = qc, bytes_read = bytes)
+       profile = p, flags = flags, qc = qc, bytes_read = bytes,
+       context_id = .tivis_context_id(qc, p$id))
 }
 
 #' @rdname tivis_profile

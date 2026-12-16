@@ -5,23 +5,34 @@
 .tivis_log <- function(path) {
   qc <- list(ambient = NA, ambient_pixels = NA_real_, exposure = NA_real_,
              mode = "unknown", log_status = "missing",
+             context = "missing", log_sha256 = NA_character_,
              count_threshold = NA_real_, intensity_threshold = NA_real_)
   out <- list(qc = qc, fields = NULL)
-  if (is.null(path) || !file.exists(path) || dir.exists(path)) return(out)
-  if (file.size(path) > 8 * 1024^2) cli::cli_abort("Metadata exceeds 8 MiB.")
-  bytes <- readBin(path, "raw", n = file.size(path))
+  if (is.null(path) || !file.exists(path)) return(out)
+  if (dir.exists(path)) cli::cli_abort("A directory cannot be an acquisition log.")
+  size <- file.size(path)
+  if (!is.finite(size) || size > 8 * 1024^2) cli::cli_abort("Metadata exceeds 8 MiB.")
+  bytes <- readBin(path, "raw", n = size + 1L)
+  if (length(bytes) != size) cli::cli_abort("Metadata changed while reading.")
   if (any(bytes == as.raw(0))) cli::cli_abort("Binary metadata.")
-  lines <- .read_log_lines(path)
+  qc$log_sha256 <- digest::digest(bytes, algo = "sha256", serialize = FALSE)
+  input <- rawConnection(bytes)
+  on.exit(close(input))
+  lines <- .decode_log_lines(readLines(input, warn = FALSE))
+  malformed <- FALSE
   section <- "general"
   fields <- list()
   for (i in seq_along(lines)) {
     s <- trimws(lines[i])
     if (grepl("^\\[.*\\]$", s)) {
       section <- trimws(substr(s, 2, nchar(s) - 1))
-    } else if (grepl("^[^#;=][^=]*=", s)) {
+      if (!nzchar(section)) malformed <- TRUE
+    } else if (grepl("^[^#;=][^=]*=", s) && !startsWith(s, "[")) {
       key <- trimws(sub("=.*", "", s))
       fields[[length(fields) + 1L]] <- data.frame(
         line = i, section = section, key = key, value = trimws(sub("^[^=]*=", "", s)))
+    } else if (nzchar(s) && !grepl("^[#;]", s)) {
+      malformed <- TRUE
     }
   }
   tab <- if (length(fields)) do.call(rbind, fields) else
@@ -36,17 +47,42 @@
       x <- tab$value[tab$section == section & tab$key == key]
       if (!length(x)) return(if (type == "logical") NA else NA_real_)
       v <- .tivis_coerce(x[1])
-      if (type == "logical") return(if (is.logical(v)) v else NA)
-      if (is.numeric(v) && is.finite(v)) v else NA_real_
+      if (type == "logical" && is.logical(v)) return(v)
+      if (type != "logical" && is.numeric(v) && is.finite(v) && v >= 0 &&
+          (type != "count" || v == floor(v)) &&
+          (type != "exposure" || v > 0)) return(v)
+      malformed <<- TRUE
+      if (type == "logical") NA else NA_real_
     }
     ambient <- "Fremdlichterkennung"
     qc$ambient <- get(ambient, "Fremdlicht erkannt?", "logical")
-    qc$ambient_pixels <- get(ambient, "PixelmitFremdlicht", "numeric")
-    qc$count_threshold <- get(ambient, "Grenzwert Pixelanzahl", "numeric")
+    qc$ambient_pixels <- get(ambient, "PixelmitFremdlicht", "count")
+    qc$count_threshold <- get(ambient, "Grenzwert Pixelanzahl", "count")
     qc$intensity_threshold <- get(ambient, "Intensity Grenzwert", "numeric")
-    qc$exposure <- get("Camera", "Exposure", "numeric")
-    if (any(tab$section == "Aufnahme" & tab$key == "Aufnahmemodus" &
-            tab$value %in% c("Reflektanz", '"Reflektanz"'))) qc$mode <- "reflectance"
+    qc$exposure <- get("Camera", "Exposure", "exposure")
+    mode <- tab$value[tab$section == "Aufnahme" & tab$key == "Aufnahmemodus"]
+    if (length(mode)) {
+      value <- .tivis_coerce(mode[1])
+      if (!is.character(value) || !nzchar(trimws(value)) ||
+          grepl('"', value, fixed = TRUE)) {
+        malformed <- TRUE
+      } else if (identical(value, "Reflektanz")) {
+        qc$mode <- "reflectance"
+      }
+    }
+  }
+  # This is an acquisition-level precaution. The reported counts do not
+  # identify individual pixels or establish the vendor threshold rule.
+  qc$context <- if (conflict) {
+    "conflict"
+  } else if (malformed || !nrow(tab)) {
+    "malformed"
+  } else if (isTRUE(qc$ambient) || isTRUE(qc$ambient_pixels > 0)) {
+    "ambient_warning"
+  } else if (identical(qc$ambient, FALSE) && isTRUE(qc$ambient_pixels == 0)) {
+    "ambient_clear"
+  } else {
+    "incomplete"
   }
   list(qc = qc, fields = tab)
 }
@@ -112,6 +148,9 @@
 #' @param ... Additional arguments passed to FUN.
 #' @return A data frame of occurrences with list columns for private metadata
 #'   and named assets. The unmatched_logs attribute contains orphan log names.
+#'   The context and log_sha256 columns record [tivis_numeric_support()]
+#'   evidence. The callback also verifies the log digest when this column
+#'   is present. Rebuild older manifests to enable this check.
 #'   The callback form returns the result of FUN.
 #' @export
 tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1024^3) {
@@ -149,6 +188,7 @@ tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1
         occurrence_id = digest::digest(list(archive, x, result$source), algo = "sha256"),
         width = h$width, height = h$height, bands = h$bands, timestamp_raw = stamp,
         timezone = NA_character_, unit = qc$mode, log_status = qc$log_status,
+        context = qc$context, log_sha256 = qc$log_sha256,
         ambient = qc$ambient, ambient_pixels = qc$ambient_pixels,
         exposure = qc$exposure, count_threshold = qc$count_threshold,
         intensity_threshold = qc$intensity_threshold,
@@ -170,6 +210,10 @@ tivis_with_record <- function(record, FUN, ..., max_bytes = 1024^3) {
   checked <- function(path) {
     if (!identical(digest::digest(file = path, algo = "sha256"), record$source_id)) {
       cli::cli_abort("Stale source digest.")
+    }
+    if ("log_sha256" %in% names(record) &&
+        !identical(.tivis_log(.tivis_log_path(path))$qc$log_sha256, record$log_sha256)) {
+      cli::cli_abort("Stale metadata digest.")
     }
     FUN(path, ...)
   }
