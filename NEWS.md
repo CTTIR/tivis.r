@@ -1,3 +1,13 @@
+# tivis.r (development version)
+
+* Use `tivis_profile()` and `tivis_read_window()` for evidence-aware,
+  bounded reads in storage or explicitly declared display space. Native
+  values and their locations are preserved. `tivis_map_windows()` walks
+  tiles without a whole-cube allocation.
+* `tivis_manifest()` and `tivis_with_record()` separate occurrences from
+  content, retain original log evidence and inspect optional ZIP members.
+  Manifests may contain sensitive metadata and are for local use.
+
 # tivis.r 0.2.0
 
 ## Bug fixes
