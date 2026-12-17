@@ -19,6 +19,8 @@ archive can be surveyed without touching the samples.
   [`tivis_verify_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
   [`tivis_read_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
   : Bind a SpecCube to reviewed external evidence
+- [`tivis_calibration_audit()`](https://cttir.github.io/tivis.r/reference/tivis_calibration_audit.md)
+  : Audit the calibration evidence for one SpecCube
 - [`tivis_read_header()`](https://cttir.github.io/tivis.r/reference/tivis_read_header.md)
   : Read a TIVITA Cube Header
 - [`tivis_get_wavelengths()`](https://cttir.github.io/tivis.r/reference/tivis_get_wavelengths.md)

@@ -95,7 +95,9 @@ the issuer, establish traceability or verify a calibration experiment.</p>
 
 
 <dl><dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
-<dd><p>Sample file ending in <code>_SpecCube.dat</code>. Retain the matching log.</p></dd>
+<dd><p>Sample file ending in <code>_SpecCube.dat</code> or named <code>SpecCube.dat</code>.
+Bare names require <code>log_sha256 = "none"</code> and support axis or pair
+inspection only. Retain the matching log for named files.</p></dd>
 
 
 <dt id="arg-certificate">certificate<a class="anchor" aria-label="anchor" href="#arg-certificate"></a></dt>
@@ -174,7 +176,8 @@ vector in native band order. Supply strictly increasing positive
 band centres and positive standard uncertainties, both in nm.</p></li>
 </ol><p>All fields except role and the three file-specific digests (cube,
 log and QA) must agree exactly across roles. The <code>pair_ready</code> flag
-covers binding prerequisites only. Check sensor linearity, saturation,
+requires at least one common QA pixel. Use <code><a href="tivis_calibration_audit.html">tivis_calibration_audit()</a></code>
+to locate missing evidence. Check sensor linearity, saturation,
 denominator support, target reflectance, alignment and uncertainty
 downstream before calculating calibrated results. Use immutable files
 during reads. Hashing large references twice trades speed for detection

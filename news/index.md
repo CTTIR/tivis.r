@@ -2,6 +2,12 @@
 
 ## tivis.r (development version)
 
+- [`tivis_calibration_audit()`](https://cttir.github.io/tivis.r/reference/tivis_calibration_audit.md)
+  reports missing evidence and common QA pixels. A raw pair needs
+  overlapping masks. Bare recordings can bind reviewed axes without
+  borrowing logs. Explicit Absorbance and RawLinear log entries now
+  block conflicting declarations. Refresh affected profiles and windows.
+
 - Discovery and manifests include bare `SpecCube.dat` files on disk and
   in ZIP archives. They inherit no neighbouring logs or images.
 

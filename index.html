@@ -112,6 +112,7 @@
 <h2 id="external-reference-material">External reference material<a class="anchor" aria-label="anchor" href="#external-reference-material"></a>
 </h2>
 <p>Use <a href="https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material" class="external-link">the certificate example</a> when a reviewed protocol supplies band centres, a reflectance multiplier or separate linear raw measurements. <code><a href="reference/tivis_reference.html">tivis_reference()</a></code> binds the reviewed files by SHA-256. <code><a href="reference/tivis_reference.html">tivis_read_reference()</a></code> rechecks them and returns native values together with the external masks and uncertainties. A reflectance label alone supplies neither an absolute scale nor a raw reference pair.</p>
+<p>Run <code>tivis_calibration_audit(path)</code> before requesting evidence. Repeat with the bound reference, certificate and materials to check the source, each exposure’s acquisition context and the overlap of its quality masks. An Absorbance export carries no documented logarithm base. Request a documented reflectance export or unprocessed linear acquisitions.</p>
 </div>
 <div class="section level2">
 <h2 id="guides">Guides<a class="anchor" aria-label="anchor" href="#guides"></a>

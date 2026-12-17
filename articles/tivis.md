@@ -414,6 +414,30 @@ Their standard uncertainties are stored in native order. Select them
 with `w$reference$uncertainty_nm[w$bands]`. The example has no quality
 mask and no multiplier. An absent mask remains unknown.
 
+Use the source digest to request the correct calibration records. Here
+the reviewed certificate resolves the wavelength axis. The other
+requirements remain visible even after verification.
+
+``` r
+
+before <- tivis_calibration_audit(f)
+after <- tivis_calibration_audit(f, ref, certificate, files)
+stopifnot(!before$axis_bound, after$axis_bound, !after$calibrated,
+          is.na(after$qa_overlap), !after$scale_ready, !after$pair_ready)
+after$roles[c("role", "context", "mode", "qa_pixels")]
+#>     role       context        mode qa_pixels
+#> 1 sample ambient_clear reflectance        NA
+after$missing
+#> [1] "scale_or_matched_pair" "sample.qa"
+```
+
+A bare `SpecCube.dat` can carry independently bound axis evidence with
+`log_sha256 = "none"`. Its ambient status remains unresolved. An
+explicit Absorbance entry prevents relabelling the export as linear or
+reflectance. For a raw pair, inspect each role. Even three populated
+masks may have no pixel in common. A positive overlap is necessary and
+says nothing about the denominator or saturation in the selected window.
+
 For a reviewed reflectance multiplier, the `scale` method requires the
 corresponding positive standard uncertainty, clear acquisition context
 and independent pixel QA. For an uncorrected linear instrument, `pair`

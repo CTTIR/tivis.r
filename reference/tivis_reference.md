@@ -35,7 +35,9 @@ tivis_read_reference(
 
 - path:
 
-  Sample file ending in `_SpecCube.dat`. Retain the matching log.
+  Sample file ending in `_SpecCube.dat` or named `SpecCube.dat`. Bare
+  names require `log_sha256 = "none"` and support axis or pair
+  inspection only. Retain the matching log for named files.
 
 - certificate:
 
@@ -127,8 +129,10 @@ and the literal `none` only where allowed below.
     band centres and positive standard uncertainties, both in nm.
 
 All fields except role and the three file-specific digests (cube, log
-and QA) must agree exactly across roles. The `pair_ready` flag covers
-binding prerequisites only. Check sensor linearity, saturation,
+and QA) must agree exactly across roles. The `pair_ready` flag requires
+at least one common QA pixel. Use
+[`tivis_calibration_audit()`](https://cttir.github.io/tivis.r/reference/tivis_calibration_audit.md)
+to locate missing evidence. Check sensor linearity, saturation,
 denominator support, target reflectance, alignment and uncertainty
 downstream before calculating calibrated results. Use immutable files
 during reads. Hashing large references twice trades speed for detection
