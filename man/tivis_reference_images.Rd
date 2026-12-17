@@ -26,7 +26,8 @@ When \code{path} is a cube whose name starts with a TIVITA timestamp
 (\code{YYYY_MM_DD_HH_MM_SS_}), only the images carrying the same timestamp are
 returned, so recordings that share one directory are kept apart. When
 \code{path} is a directory, or a cube without a timestamp in its name, every
-PNG in the directory is returned.
+PNG in the directory is returned. The bare name \code{SpecCube.dat} is an
+exception. It identifies no matching images.
 }
 \examples{
 # Mimic a TIVITA export directory in a temporary location

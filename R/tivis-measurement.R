@@ -2,7 +2,7 @@
 #'
 #' Walks a directory tree and returns one row per recording found. Only headers
 #' are read, so scanning a large archive is cheap. A file is a recording when
-#' its name ends in `_SpecCube.dat`.
+#' its name is `SpecCube.dat` or ends in `_SpecCube.dat`.
 #'
 #' @param root Directory to search.
 #' @param recursive Logical. Descend into subdirectories. Default `TRUE`.
@@ -32,7 +32,7 @@ tivis_list_measurements <- function(root, recursive = TRUE) {
   # NOTE: list.files() takes a regular expression, not a glob.
   files <- list.files(
     root,
-    pattern = "_SpecCube[.]dat$",
+    pattern = "(^|_)SpecCube[.]dat$",
     recursive = recursive,
     full.names = TRUE
   )

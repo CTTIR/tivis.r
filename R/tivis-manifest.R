@@ -110,10 +110,10 @@
   d <- tempfile("tivis-")
   if (!dir.create(d, mode = "0700")) cli::cli_abort("Cannot create private workspace.")
   on.exit(unlink(d, recursive = TRUE))
-  path <- file.path(d, "probe_SpecCube.dat")
+  path <- file.path(d, if (basename(member) == "SpecCube.dat") "SpecCube.dat" else "probe_SpecCube.dat")
   .tivis_member(archive, member, table$Length[match(member, table$Name)], path, limit)
   log <- .tivis_log_path(member)
-  if (log %in% table$Name) {
+  if (!is.null(log) && log %in% table$Name) {
     .tivis_member(archive, log, table$Length[match(log, table$Name)],
                   .tivis_log_path(path), 8 * 1024^2)
   }
@@ -171,7 +171,7 @@ tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1
     zipped <- nzchar(archive)
     if (zipped) table <- .tivis_zip(archive)
     paths <- if (zipped) table$Name else files
-    cubes <- paths[grepl("_SpecCube[.]dat$", paths)]
+    cubes <- paths[grepl("(^|_)SpecCube[.]dat$", basename(paths))]
     extra <- setdiff(paths[grepl("_meta[.]log$", paths)],
                      sub("_SpecCube[.]dat$", "_meta.log", cubes))
     if (length(extra)) orphans <- c(orphans, if (zipped) paste(archive, extra, sep = "#") else extra)
@@ -182,7 +182,7 @@ tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1
       name <- basename(x)
       stamp <- if (grepl("^[0-9]{4}(_[0-9]{2}){5}_", name)) substr(name, 1, 19) else NA_character_
       prefix <- sub("SpecCube[.]dat$", "", x)
-      assets <- setdiff(paths[startsWith(paths, prefix)], x)
+      assets <- if (name == "SpecCube.dat") character() else setdiff(paths[startsWith(paths, prefix)], x)
       names(assets) <- substring(assets, nchar(prefix) + 1L)
       entries[[length(entries) + 1L]] <- data.frame(
         path = if (zipped) archive else x, member = if (zipped) x else NA_character_,
