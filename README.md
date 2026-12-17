@@ -46,7 +46,10 @@ sample was delivered and finite. The reader retains signed, zero and
 above-one values. Missing logs stay explicit. A positive ambient count or
 detector flag warns about the acquisition without locating affected pixels.
 Conflicting or malformed logs make finite samples unresolved. No vendor
-quality plane or physical conversion is inferred.
+quality plane or physical conversion is inferred. Support checks verify
+the selection and acquisition context. Read older windows again to include
+the selection digest. A tiled walk stops if the log changes between tiles.
+Rebuild the manifest when moving a recording or archive member.
 
 ## External reference material
 
@@ -57,11 +60,18 @@ files by SHA-256. `tivis_read_reference()` rechecks them and returns native
 values together with the external masks and uncertainties. A reflectance
 label alone supplies neither an absolute scale nor a raw reference pair.
 
+Run `tivis_calibration_audit(path)` before requesting evidence. Repeat
+with the bound reference, certificate and materials to check the source,
+each exposure's acquisition context and the overlap of its quality masks.
+An Absorbance export carries no documented logarithm base. Request a
+documented reflectance export or unprocessed linear acquisitions.
+
 ## Guides
 
 | Guide | What you will learn |
 |:--|:--|
-| [Read a TIVITA scan](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd) | Inspect the file layout, choose a wavelength axis and compare regions. |
+| [Read a TIVITA scan](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd) | Compare regions, check display orientation and stream edge tiles. |
+| [External evidence](https://github.com/CTTIR/tivis.r/blob/main/vignettes/tivis.Rmd#external-reference-material) | Pin a synthetic wavelength axis and compare means with an external mask. |
 | [Recorded replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd) | Distinguish a registered scan series from a continuous recording. |
 
 ## Installation

@@ -1,5 +1,19 @@
 # tivis.r (development version)
 
+* `tivis_calibration_audit()` reports missing evidence and common QA pixels.
+  A raw pair needs overlapping masks. Bare recordings can bind reviewed
+  axes without borrowing logs. Explicit Absorbance and RawLinear log entries
+  now block conflicting declarations. Refresh affected profiles and windows.
+
+* Discovery and manifests include bare `SpecCube.dat` files on disk and
+  in ZIP archives. They inherit no neighbouring logs or images.
+
+* Tile walks stop when acquisition evidence changes between windows.
+  Support checks now verify the window's selection digest. Read older
+  windows again before checking support.
+* Manifest callbacks detect redirected occurrence paths or ZIP members,
+  including those with identical cube bytes. Rebuild moved manifests.
+
 * `tivis_reference()` binds an external calibration certificate, protocol
   and optional quality masks to one acquisition. Use `tivis_read_reference()`
   to read native samples with a reviewed axis, multiplier or raw reference

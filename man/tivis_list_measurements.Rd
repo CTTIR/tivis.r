@@ -21,7 +21,7 @@ cube whose header cannot be decoded is still listed, with \code{NA} for
 \description{
 Walks a directory tree and returns one row per recording found. Only headers
 are read, so scanning a large archive is cheap. A file is a recording when
-its name ends in \verb{_SpecCube.dat}.
+its name is \code{SpecCube.dat} or ends in \verb{_SpecCube.dat}.
 }
 \examples{
 # Build a tiny archive in a temporary directory from the bundled example

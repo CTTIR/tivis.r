@@ -139,7 +139,8 @@ tivis_get_metadata <- function(path) {
 #' (`YYYY_MM_DD_HH_MM_SS_`), only the images carrying the same timestamp are
 #' returned, so recordings that share one directory are kept apart. When
 #' `path` is a directory, or a cube without a timestamp in its name, every
-#' PNG in the directory is returned.
+#' PNG in the directory is returned. The bare name `SpecCube.dat` is an
+#' exception. It identifies no matching images.
 #'
 #' @param path Path to a `*_SpecCube.dat` file, or to the directory holding it.
 #'
@@ -162,6 +163,7 @@ tivis_get_metadata <- function(path) {
 tivis_reference_images <- function(path) {
   path <- .check_path(path)
   is_dir <- dir.exists(path)
+  if (!is_dir && basename(path) == "SpecCube.dat") return(character())
   folder <- if (is_dir) path else dirname(path)
   if (!dir.exists(folder)) {
     cli::cli_abort("Directory not found: {.file {folder}}")

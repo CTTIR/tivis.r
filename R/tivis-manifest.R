@@ -68,6 +68,10 @@
         malformed <- TRUE
       } else if (identical(value, "Reflektanz")) {
         qc$mode <- "reflectance"
+      } else if (identical(value, "Absorbance")) {
+        qc$mode <- "absorbance"
+      } else if (identical(value, "RawLinear")) {
+        qc$mode <- "raw_linear"
       }
     }
   }
@@ -110,10 +114,10 @@
   d <- tempfile("tivis-")
   if (!dir.create(d, mode = "0700")) cli::cli_abort("Cannot create private workspace.")
   on.exit(unlink(d, recursive = TRUE))
-  path <- file.path(d, "probe_SpecCube.dat")
+  path <- file.path(d, if (basename(member) == "SpecCube.dat") "SpecCube.dat" else "probe_SpecCube.dat")
   .tivis_member(archive, member, table$Length[match(member, table$Name)], path, limit)
   log <- .tivis_log_path(member)
-  if (log %in% table$Name) {
+  if (!is.null(log) && log %in% table$Name) {
     .tivis_member(archive, log, table$Length[match(log, table$Name)],
                   .tivis_log_path(path), 8 * 1024^2)
   }
@@ -151,7 +155,9 @@
 #'   The context and log_sha256 columns record [tivis_numeric_support()]
 #'   evidence. The callback also verifies the log digest when this column
 #'   is present. Rebuild older manifests to enable this check.
-#'   The callback form returns the result of FUN.
+#'   The callback form returns the result of FUN. If present, the occurrence
+#'   digest must match the path, member and source before the callback.
+#'   Rebuild the manifest after moving a file.
 #' @export
 tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1024^3) {
   if (!dir.exists(root)) cli::cli_abort("Expected a directory.")
@@ -169,7 +175,7 @@ tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1
     zipped <- nzchar(archive)
     if (zipped) table <- .tivis_zip(archive)
     paths <- if (zipped) table$Name else files
-    cubes <- paths[grepl("_SpecCube[.]dat$", paths)]
+    cubes <- paths[grepl("(^|_)SpecCube[.]dat$", basename(paths))]
     extra <- setdiff(paths[grepl("_meta[.]log$", paths)],
                      sub("_SpecCube[.]dat$", "_meta.log", cubes))
     if (length(extra)) orphans <- c(orphans, if (zipped) paste(archive, extra, sep = "#") else extra)
@@ -180,7 +186,7 @@ tivis_manifest <- function(root, archives = FALSE, profile = NULL, max_bytes = 1
       name <- basename(x)
       stamp <- if (grepl("^[0-9]{4}(_[0-9]{2}){5}_", name)) substr(name, 1, 19) else NA_character_
       prefix <- sub("SpecCube[.]dat$", "", x)
-      assets <- setdiff(paths[startsWith(paths, prefix)], x)
+      assets <- if (name == "SpecCube.dat") character() else setdiff(paths[startsWith(paths, prefix)], x)
       names(assets) <- substring(assets, nchar(prefix) + 1L)
       entries[[length(entries) + 1L]] <- data.frame(
         path = if (zipped) archive else x, member = if (zipped) x else NA_character_,
@@ -206,6 +212,16 @@ tivis_with_record <- function(record, FUN, ..., max_bytes = 1024^3) {
   if (!is.data.frame(record) || nrow(record) != 1L ||
       !all(c("path", "member", "source_id") %in% names(record))) {
     cli::cli_abort("Expected one manifest row.")
+  }
+  if ("occurrence_id" %in% names(record)) {
+    key <- if (is.na(record$member)) {
+      list("", record$path, record$source_id)
+    } else {
+      list(record$path, record$member, record$source_id)
+    }
+    if (!identical(digest::digest(key, algo = "sha256"), record$occurrence_id)) {
+      cli::cli_abort("Stale occurrence digest. Rebuild the manifest.")
+    }
   }
   checked <- function(path) {
     if (!identical(digest::digest(file = path, algo = "sha256"), record$source_id)) {
