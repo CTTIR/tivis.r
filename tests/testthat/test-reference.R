@@ -205,3 +205,73 @@ test_that("protocol, pair grids and certificate structure are independently chec
     expect_error(tivis_reference(x$path, x$certificate, x$sha(x$certificate), x$materials))
   }
 })
+
+test_that("an audit identifies what is missing without relabelling samples", {
+  x <- reference_fixture()
+  a <- tivis_calibration_audit(x$path)
+  expect_identical(a$source_sha256, x$sha(x$path))
+  expect_identical(a$roles$mode, "reflectance")
+  expect_true(a$roles$ambient_clear)
+  expect_false(a$scale_ready || a$pair_ready || a$calibrated || a$axis_bound)
+  expect_true("certificate_protocol" %in% a$missing)
+  expect_error(tivis_calibration_audit(x$path, certificate = x$certificate))
+  ref <- bind_fixture(x)
+  audit <- function() tivis_calibration_audit(x$path, ref, x$certificate, x$materials)
+  b <- audit()
+  expect_true(b$axis_bound && b$scale_ready)
+  expect_false(b$calibrated || b$pair_ready)
+  expect_equal(b$qa_overlap, 5)
+  expect_length(b$missing, 0)
+  expect_identical(audit(), b)
+  writeBin(as.raw(rep(1, 6)), x$materials[["qa"]])
+  expect_error(audit(), "mismatch")
+})
+
+test_that("separate pair roles and joint QA support determine readiness", {
+  x <- reference_fixture("pair")
+  audit <- function() tivis_calibration_audit(x$path, bind_fixture(x), x$certificate, x$materials)
+  a <- audit()
+  expect_true(a$pair_ready && !a$scale_ready)
+  expect_equal(a$qa_overlap, 3)
+  expect_identical(a$roles$mode, rep("raw_linear", 3))
+  white <- x$materials[["white_qa"]]
+  writeBin(as.raw(c(1, 0, 0, 0, 0, 0)), white)
+  x$tab$qa_sha256[2] <- x$sha(white)
+  b <- audit()
+  expect_false(b$pair_ready)
+  expect_true("joint_qa_support" %in% b$missing)
+  expect_false(bind_fixture(x)$pair_ready)
+  log <- sub("SpecCube.dat$", "meta.log", x$materials[["dark"]])
+  writeLines(sub("PixelmitFremdlicht = 0", "PixelmitFremdlicht = 4", readLines(log)), log)
+  x$tab$log_sha256[3] <- x$sha(log)
+  expect_true("dark.ambient_clear" %in% audit()$missing)
+})
+
+test_that("bare recordings accept pinned axes but never borrow adjacent logs", {
+  x <- reference_fixture("axis")
+  f <- file.path(dirname(x$path), "SpecCube.dat")
+  file.copy(x$path, f)
+  x$path <- f
+  x$tab$log_sha256 <- "none"
+  ref <- bind_fixture(x)
+  z <- tivis_calibration_audit(f, ref, x$certificate, x$materials)
+  expect_true(z$axis_bound)
+  expect_false(z$roles$ambient_clear || z$calibrated || z$scale_ready)
+  expect_true("sample.ambient_clear" %in% z$missing)
+  expect_identical(z$roles$context, "missing")
+  expect_equal(tivis_read_reference(f, ref, x$certificate, x$materials)$wavelengths,
+               c(501, 506, 511, 516))
+})
+
+test_that("Absorbance log entries cannot be re-declared as linear or reflectance", {
+  x <- reference_fixture("scale")
+  log <- sub("SpecCube.dat$", "meta.log", x$path)
+  writeLines(sub("Reflektanz", "Absorbance", readLines(log)), log)
+  x$tab$log_sha256 <- x$sha(log)
+  expect_identical(tivis_profile(x$path)$value_unit, "absorbance")
+  expect_error(tivis_profile(x$path, list(value_unit = "reflectance")), "conflicts")
+  expect_error(tivis_profile(x$path, list(value_unit = "raw_linear")), "conflicts")
+  expect_error(bind_fixture(x), "reflectance")
+  z <- tivis_calibration_audit(x$path)
+  expect_true("linear_or_reflectance_export" %in% z$missing)
+})

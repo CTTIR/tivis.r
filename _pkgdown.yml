@@ -27,6 +27,7 @@ reference:
       - tivis_profile
       - tivis_numeric_support
       - tivis_reference
+      - tivis_calibration_audit
       - tivis_read_header
       - tivis_get_wavelengths
 

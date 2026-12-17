@@ -68,6 +68,10 @@
         malformed <- TRUE
       } else if (identical(value, "Reflektanz")) {
         qc$mode <- "reflectance"
+      } else if (identical(value, "Absorbance")) {
+        qc$mode <- "absorbance"
+      } else if (identical(value, "RawLinear")) {
+        qc$mode <- "raw_linear"
       }
     }
   }

@@ -60,6 +60,12 @@ files by SHA-256. `tivis_read_reference()` rechecks them and returns native
 values together with the external masks and uncertainties. A reflectance
 label alone supplies neither an absolute scale nor a raw reference pair.
 
+Run `tivis_calibration_audit(path)` before requesting evidence. Repeat
+with the bound reference, certificate and materials to check the source,
+each exposure's acquisition context and the overlap of its quality masks.
+An Absorbance export carries no documented logarithm base. Request a
+documented reflectance export or unprocessed linear acquisitions.
+
 ## Guides
 
 | Guide | What you will learn |

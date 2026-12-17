@@ -72,7 +72,7 @@
 }
 
 .tivis_reference_role <- function(path, row, header, materials) {
-  if (!grepl("_SpecCube[.]dat$", path)) cli::cli_abort("Use a named SpecCube with its log.")
+  .tivis_reference_name(path)
   .tivis_pin(path, row$source_sha256)
   if (!identical(tivis_read_header(path), header)) cli::cli_abort("Reference grid differs.")
   log <- .tivis_log(.tivis_log_path(path))
@@ -213,9 +213,10 @@
   p$id <- digest::digest(unclass(p), algo = "sha256", serializeVersion = 2L)
   pins <- c(protocol = row$protocol_sha256, stats::setNames(tab$source_sha256[-1L], tab$role[-1L]),
             stats::setNames(tab$qa_sha256[tab$qa_sha256 != "none"], qa_keys))
-  ready <- method == "pair" && all(vapply(checks, function(z) {
-    z$explicit_raw && !is.null(z$qa) && z$details$qc$context == "ambient_clear"
-  }, logical(1)))
+  ready <- method == "pair" && isTRUE(.tivis_overlap(checks) > 0) &&
+    all(vapply(checks, function(z) {
+      z$explicit_raw && z$details$qc$context == "ambient_clear"
+    }, logical(1)))
   ref <- list(contract = "tivita-reference-v1", method = method, roles = roles, qc = qc,
               profile = p, source_sha256 = row$source_sha256, log_sha256 = qc$log_sha256,
               certificate_sha256 = unname(certificate_sha256), materials_sha256 = pins,
@@ -233,7 +234,9 @@
 #' material before pinning. Content identity alone cannot authenticate
 #' the issuer, establish traceability or verify a calibration experiment.
 #'
-#' @param path Sample file ending in `_SpecCube.dat`. Retain the matching log.
+#' @param path Sample file ending in `_SpecCube.dat` or named `SpecCube.dat`.
+#'   Bare names require `log_sha256 = "none"` and support axis or pair
+#'   inspection only. Retain the matching log for named files.
 #' @param certificate Path to a restricted ASCII CSV of at most 1 MiB.
 #' @param certificate_sha256 Independently retained lowercase SHA-256 hex.
 #' @param materials Named character vector of file paths. Supply `protocol`
@@ -291,7 +294,8 @@
 #'
 #' All fields except role and the three file-specific digests (cube,
 #' log and QA) must agree exactly across roles. The `pair_ready` flag
-#' covers binding prerequisites only. Check sensor linearity, saturation,
+#' requires at least one common QA pixel. Use [tivis_calibration_audit()]
+#' to locate missing evidence. Check sensor linearity, saturation,
 #' denominator support, target reflectance, alignment and uncertainty
 #' downstream before calculating calibrated results. Use immutable files
 #' during reads. Hashing large references twice trades speed for detection

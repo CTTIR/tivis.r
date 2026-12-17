@@ -28,7 +28,9 @@ tivis_read_reference(
 )
 }
 \arguments{
-\item{path}{Sample file ending in \verb{_SpecCube.dat}. Retain the matching log.}
+\item{path}{Sample file ending in \verb{_SpecCube.dat} or named \code{SpecCube.dat}.
+Bare names require \code{log_sha256 = "none"} and support axis or pair
+inspection only. Retain the matching log for named files.}
 
 \item{certificate}{Path to a restricted ASCII CSV of at most 1 MiB.}
 
@@ -103,7 +105,8 @@ band centres and positive standard uncertainties, both in nm.
 
 All fields except role and the three file-specific digests (cube,
 log and QA) must agree exactly across roles. The \code{pair_ready} flag
-covers binding prerequisites only. Check sensor linearity, saturation,
+requires at least one common QA pixel. Use \code{\link[=tivis_calibration_audit]{tivis_calibration_audit()}}
+to locate missing evidence. Check sensor linearity, saturation,
 denominator support, target reflectance, alignment and uncertainty
 downstream before calculating calibrated results. Use immutable files
 during reads. Hashing large references twice trades speed for detection
