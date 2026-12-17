@@ -29,7 +29,8 @@ When `path` is a cube whose name starts with a TIVITA timestamp
 (`YYYY_MM_DD_HH_MM_SS_`), only the images carrying the same timestamp
 are returned, so recordings that share one directory are kept apart.
 When `path` is a directory, or a cube without a timestamp in its name,
-every PNG in the directory is returned.
+every PNG in the directory is returned. The bare name `SpecCube.dat` is
+an exception. It identifies no matching images.
 
 ## Examples
 
@@ -42,6 +43,6 @@ invisible(file.copy(tivis_example_file(), cube))
 invisible(file.create(file.path(rec, "2000_01_01_12_00_00_Oxygenation.png")))
 tivis_reference_images(cube)
 #>                                                            Oxygenation 
-#> "/tmp/RtmpIDXy6N/tivita-recording/2000_01_01_12_00_00_Oxygenation.png" 
+#> "/tmp/RtmpAjk67d/tivita-recording/2000_01_01_12_00_00_Oxygenation.png" 
 unlink(rec, recursive = TRUE)
 ```

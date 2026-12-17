@@ -2,6 +2,9 @@
 
 ## tivis.r (development version)
 
+- Discovery and manifests include bare `SpecCube.dat` files on disk and
+  in ZIP archives. They inherit no neighbouring logs or images.
+
 - Tile walks stop when acquisition evidence changes between windows.
   Support checks now verify the window’s selection digest. Read older
   windows again before checking support.

@@ -51,7 +51,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="tivisr-development-version">tivis.r (development version)<a class="anchor" aria-label="anchor" href="#tivisr-development-version"></a></h2>
-<ul><li><p>Tile walks stop when acquisition evidence changes between windows. Support checks now verify the window’s selection digest. Read older windows again before checking support.</p></li>
+<ul><li><p>Discovery and manifests include bare <code>SpecCube.dat</code> files on disk and in ZIP archives. They inherit no neighbouring logs or images.</p></li>
+<li><p>Tile walks stop when acquisition evidence changes between windows. Support checks now verify the window’s selection digest. Read older windows again before checking support.</p></li>
 <li><p>Manifest callbacks detect redirected occurrence paths or ZIP members, including those with identical cube bytes. Rebuild moved manifests.</p></li>
 <li><p><code><a href="../reference/tivis_reference.html">tivis_reference()</a></code> binds an external calibration certificate, protocol and optional quality masks to one acquisition. Use <code><a href="../reference/tivis_reference.html">tivis_read_reference()</a></code> to read native samples with a reviewed axis, multiplier or raw reference pair. This leaves ordinary SpecCube reads unchanged.</p></li>
 <li><p><code><a href="../reference/tivis_numeric_support.html">tivis_numeric_support()</a></code> separates finite stored samples from acquisition warnings and unavailable pixel quality. Conflicting or malformed logs leave finite support unresolved. No physical scale is inferred.</p></li>
