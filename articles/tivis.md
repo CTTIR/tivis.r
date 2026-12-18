@@ -53,10 +53,10 @@ tivis_read_header(f)
 #> [1] 6156
 ```
 
-The header carries `width`, `height` and `bands`. Its order is
-`(width, height, bands)`, but the array you get back is
-`(rows, cols, bands)` — height first — to match the convention used by
-`hyperspectR::hsi_cube()`.
+The header specifies `width`, `height` and `bands` in the order
+`(width, height, bands)`. In the returned array, the dimensions are
+ordered as `(rows, cols, bands)`, with height first, in accordance with
+the convention used by `hyperspectR::hsi_cube()`.
 
 ## Read a bounded window
 
@@ -233,11 +233,11 @@ attr(rgb_bands, "wavelengths")
 #> [1] 500 510 520
 ```
 
-If the wavelength axis must not be assumed, for instance for another
+Where the wavelength axis must not be assumed, for instance with another
 camera model,
 [`tivis_read_cube_profiled()`](https://cttir.github.io/tivis.r/reference/tivis_read_cube_profiled.md)
-reads the same samples and records where the axis came from: either you
-declare it, or it stays `NA`.
+reads the same samples and records the source of the axis. The axis
+remains `NA` unless explicitly specified.
 
 ``` r
 
@@ -573,11 +573,12 @@ dim(m$cube)
 #> [1] 12 16  8
 ```
 
-Every artefact of a recording is named `YYYY_MM_DD_HH_MM_SS_<what>`, and
-[`tivis_parse_timestamp()`](https://cttir.github.io/tivis.r/reference/tivis_parse_timestamp.md)
-reads the acquisition time from that name. The name holds the wall-clock
-time of the acquisition computer without a time zone, so the digits are
-labelled UTC unless you pass the zone of the recording site.
+Each artefact of a recording is named `YYYY_MM_DD_HH_MM_SS_<what>`. The
+acquisition time is extracted from this name by
+[`tivis_parse_timestamp()`](https://cttir.github.io/tivis.r/reference/tivis_parse_timestamp.md).
+As the name contains the local clock time of the acquisition computer
+without a time zone, the digits are labelled UTC unless the time zone of
+the recording site is supplied.
 
 ``` r
 
@@ -621,12 +622,12 @@ That comparison was withdrawn. The exported image may carry labels or
 margins. Establish registration independently. The nominal wavelength
 axis is an assumption of the convenience reader.
 
-This matters because the failure mode is silent.
-[`array()`](https://rdrr.io/r/base/array.html) recycles without
-complaint, so a reader with the wrong dimensions or sample type still
-returns a full-size cube; it is simply noise.
+An incorrect specification of the dimensions or sample type can go
+undetected. As [`array()`](https://rdrr.io/r/base/array.html) recycles
+values silently, the reader still returns a cube of the expected size
+although its contents are noise. For this reason,
 [`tivis_read_header()`](https://cttir.github.io/tivis.r/reference/tivis_read_header.md)
-therefore checks the file size against the header and refuses to guess.
+checks the file size against the header and does not guess the format.
 
 ## Where this fits
 

@@ -152,11 +152,11 @@ requires a 12-byte read irrespective of file size.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $file_size</span></span>
 <span><span class="co">#&gt; [1] 6156</span></span></code></pre></div>
-<p>The header carries <code>width</code>, <code>height</code> and
-<code>bands</code>. Its order is <code>(width, height, bands)</code>,
-but the array you get back is <code>(rows, cols, bands)</code> — height
-first — to match the convention used by
-<code>hyperspectR::hsi_cube()</code>.</p>
+<p>The header specifies <code>width</code>, <code>height</code> and
+<code>bands</code> in the order <code>(width, height, bands)</code>. In
+the returned array, the dimensions are ordered as
+<code>(rows, cols, bands)</code>, with height first, in accordance with
+the convention used by <code>hyperspectR::hsi_cube()</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="read-a-bounded-window">Read a bounded window<a class="anchor" aria-label="anchor" href="#read-a-bounded-window"></a>
@@ -332,10 +332,10 @@ cannot provide a natural-colour RGB image.</p>
 <span><span class="co">#&gt; [1] 12 16  3</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">rgb_bands</span>, <span class="st">"wavelengths"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 500 510 520</span></span></code></pre></div>
-<p>If the wavelength axis must not be assumed, for instance for another
-camera model, <code><a href="../reference/tivis_read_cube_profiled.html">tivis_read_cube_profiled()</a></code> reads the same
-samples and records where the axis came from: either you declare it, or
-it stays <code>NA</code>.</p>
+<p>Where the wavelength axis must not be assumed, for instance with
+another camera model, <code><a href="../reference/tivis_read_cube_profiled.html">tivis_read_cube_profiled()</a></code> reads the
+same samples and records the source of the axis. The axis remains
+<code>NA</code> unless explicitly specified.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">undeclared</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tivis_read_cube_profiled.html">tivis_read_cube_profiled</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">undeclared</span>, <span class="st">"wavelength_evidence"</span><span class="op">)</span></span>
@@ -620,12 +620,12 @@ companion files.</p>
 <span><span class="co">#&gt; [6] "path"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">cube</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 12 16  8</span></span></code></pre></div>
-<p>Every artefact of a recording is named
-<code>YYYY_MM_DD_HH_MM_SS_&lt;what&gt;</code>, and
-<code><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp()</a></code> reads the acquisition time from
-that name. The name holds the wall-clock time of the acquisition
-computer without a time zone, so the digits are labelled UTC unless you
-pass the zone of the recording site.</p>
+<p>Each artefact of a recording is named
+<code>YYYY_MM_DD_HH_MM_SS_&lt;what&gt;</code>. The acquisition time is
+extracted from this name by <code><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp()</a></code>. As the
+name contains the local clock time of the acquisition computer without a
+time zone, the digits are labelled UTC unless the time zone of the
+recording site is supplied.</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tivis_parse_timestamp.html">tivis_parse_timestamp</a></span><span class="op">(</span><span class="st">"2000_01_01_12_00_00_SpecCube.dat"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "2000-01-01 12:00:00 UTC"</span></span>
@@ -661,11 +661,11 @@ wavelength axis had been validated against the Suite’s own
 exported image may carry labels or margins. Establish registration
 independently. The nominal wavelength axis is an assumption of the
 convenience reader.</p>
-<p>This matters because the failure mode is silent. <code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code>
-recycles without complaint, so a reader with the wrong dimensions or
-sample type still returns a full-size cube; it is simply noise.
-<code><a href="../reference/tivis_read_header.html">tivis_read_header()</a></code> therefore checks the file size against
-the header and refuses to guess.</p>
+<p>An incorrect specification of the dimensions or sample type can go
+undetected. As <code><a href="https://rdrr.io/r/base/array.html" class="external-link">array()</a></code> recycles values silently, the reader
+still returns a cube of the expected size although its contents are
+noise. For this reason, <code><a href="../reference/tivis_read_header.html">tivis_read_header()</a></code> checks the file
+size against the header and does not guess the format.</p>
 </div>
 <div class="section level2">
 <h2 id="where-this-fits">Where this fits<a class="anchor" aria-label="anchor" href="#where-this-fits"></a>
