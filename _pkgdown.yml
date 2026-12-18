@@ -26,6 +26,7 @@ reference:
       - tivis_read_cube_profiled
       - tivis_profile
       - tivis_numeric_support
+      - tivis_band_coverage
       - tivis_reference
       - tivis_calibration_audit
       - tivis_read_header
