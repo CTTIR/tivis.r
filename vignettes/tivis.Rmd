@@ -45,9 +45,9 @@ library(tivis.r)
 
 **CTTIR · Hyperspectral imaging** · [tivis.r](https://github.com/CTTIR/tivis.r) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Read a small scan, check its coordinate order and compare two regions.
-The bundled recording supports three exercises on region selection,
-tiled reads and independent quality evidence.
+For the comparison of two regions, first read a small scan and verify the
+order of its coordinates. The bundled recording supports three exercises on
+region selection, tiled reads and independent quality evidence.
 
 The Diaspective Vision TIVITA Suite writes each capture as a directory
 containing a binary `*_SpecCube.dat` cube, a `*_meta.log` acquisition record,
@@ -55,8 +55,8 @@ and a set of PNG parameter maps the Suite computed itself. `tivis.r` reads all
 three. It needs no vendor SDK and contains no compiled code, which is the main
 practical difference from its Cubert counterpart, `cuvis.r`.
 
-Everything below runs against a small example recording bundled with the
-package, so it works without access to clinical data.
+All examples use the small recording supplied with the package and can be run
+without access to clinical data.
 
 ```{r}
 f <- tivis_example_file()
@@ -65,18 +65,18 @@ basename(f)
 
 ## Inspecting before reading
 
-A full TIVITA cube is roughly 123 MB. When surveying an archive you rarely want
-the samples, so read the header alone — it is a 12-byte read regardless of file
-size.
+A full TIVITA cube is roughly 123 MB. For an initial survey of the archive,
+the samples are rarely required. Reading the header alone requires a 12-byte
+read irrespective of file size.
 
 ```{r}
 tivis_read_header(f)
 ```
 
-The header carries `width`, `height` and `bands`. Its order
-is `(width, height, bands)`, but the array you get back is
-`(rows, cols, bands)` — height first — to match the convention used by
-`hyperspectR::hsi_cube()`.
+The header specifies `width`, `height` and `bands` in the order
+`(width, height, bands)`. In the returned array, the dimensions are ordered as
+`(rows, cols, bands)`, with height first, in accordance with the convention
+used by `hyperspectR::hsi_cube()`.
 
 ## Read a bounded window
 
@@ -217,9 +217,9 @@ dim(rgb_bands)
 attr(rgb_bands, "wavelengths")
 ```
 
-If the wavelength axis must not be assumed, for instance for another camera
-model, `tivis_read_cube_profiled()` reads the same samples and records where
-the axis came from: either you declare it, or it stays `NA`.
+Where the wavelength axis must not be assumed, for instance with another
+camera model, `tivis_read_cube_profiled()` reads the same samples and records
+the source of the axis. The axis remains `NA` unless explicitly specified.
 
 ```{r}
 undeclared <- tivis_read_cube_profiled(f)
@@ -262,10 +262,10 @@ draw_grid(display$data[, , 1], 2, "Display rows 2 to 4")
 par(op)
 ```
 
-Use a tiled walk to calculate a mean without keeping the whole cube.
-Edge tiles contain fewer pixels. Returning a sum and count for each tile
-gives every supported pixel equal weight. The function checks acquisition
-context between callbacks. A changed log interrupts the walk.
+Calculate the mean tile by tile to avoid retaining the entire cube in memory.
+Edge tiles contain fewer pixels. Returning a sum and count for each tile gives
+every supported pixel equal weight. The function checks acquisition context
+between callbacks. A changed log interrupts the walk.
 
 ```{r tile-mean}
 parts <- tivis_map_windows(f, function(w) {
@@ -287,6 +287,29 @@ There are 192 selected values. The reader still reads all eight bands
 of each pixel because its spectrum occupies contiguous bytes. The
 6,144-byte payload count excludes the header and metadata. Tiling limits
 the working array and makes the denominator visible.
+
+### Check every band before summarising a region
+
+A missing strip in one band can change which pixels contribute to a spectrum.
+Register the mask in window coordinates first. In this example, the first two
+rows lie outside the region and one membership decision is missing.
+
+```{r band-coverage}
+piece <- tivis_read_window(tivis_example_file(), 1:10, 1:12, c(3, 1, 2))
+region <- matrix(TRUE, 10, 12)
+region[1:2, ] <- FALSE
+region[3, 1] <- NA
+coverage <- tivis_band_coverage(piece, region)
+coverage$bands
+coverage$unknown_membership
+table(coverage$selected_complete, useNA = "always")
+```
+
+Compare `nonfinite` across the window with `selected_nonfinite` inside
+the region. Use the same complete pixels across bands for a common
+denominator. A region with no selected pixels cannot support a mean.
+The count of complete spectra addresses numerical availability only.
+Review acquisition conditions and calibration separately.
 
 ## Acquisition metadata
 
@@ -349,9 +372,9 @@ Their standard uncertainties are stored in native order. Select them
 with `w$reference$uncertainty_nm[w$bands]`. The example has no quality
 mask and no multiplier. An absent mask remains unknown.
 
-Use the source digest to request the correct calibration records. Here the
-reviewed certificate resolves the wavelength axis. The other requirements
-remain visible even after verification.
+Use the source digest to request the correct calibration records. The
+wavelength axis in this example is determined from the reviewed certificate.
+The other requirements remain visible even after verification.
 
 ```{r evidence-audit}
 before <- tivis_calibration_audit(f)
@@ -420,10 +443,10 @@ legend("top", horiz = TRUE, bty = "n", pch = c(16, 17), lty = c(1, 2),
 par(op)
 ```
 
-The two means describe different regions. Their difference tells us how
-sensitive this summary is to the specified exclusion. It does not show
-that the exported pixels are defective. A changed mask should invalidate
-the binding even if the image and log still match.
+The two means describe different regions. The difference between the two
+estimates indicates the sensitivity of the summary to the specified exclusion.
+It does not show that the exported pixels are defective. A changed mask should
+invalidate the binding even if the image and log still match.
 
 ```{r changed-mask}
 writeBin(as.raw(!qa), qa_file)
@@ -445,10 +468,11 @@ names(m)
 dim(m$cube)
 ```
 
-Every artefact of a recording is named `YYYY_MM_DD_HH_MM_SS_<what>`, and
-`tivis_parse_timestamp()` reads the acquisition time from that name. The name
-holds the wall-clock time of the acquisition computer without a time zone, so
-the digits are labelled UTC unless you pass the zone of the recording site.
+Each artefact of a recording is named `YYYY_MM_DD_HH_MM_SS_<what>`. The
+acquisition time is extracted from this name by `tivis_parse_timestamp()`. As
+the name contains the local clock time of the acquisition computer without a
+time zone, the digits are labelled UTC unless the time zone of the recording
+site is supplied.
 
 ```{r}
 tivis_parse_timestamp("2000_01_01_12_00_00_SpecCube.dat")
@@ -472,13 +496,12 @@ tivis_with_record(inventory[1L, ], function(path) {
 
 ## A note on the format
 
-The layout implemented here was
-determined empirically, by measuring the periodicity of the sample stream of
-real recordings. The autocorrelation of the raw stream peaks at lag 100
-(r = 0.95), the band count, with harmonics at 200, 300 and 400: all bands of
-a pixel are stored together. The autocorrelation of one extracted band plane
-peaks at lag 480 (r = 0.99), the image height, against r = 0.43 at lag 640,
-the width: pixels run down columns, not across rows.
+The layout was determined empirically from the periodicity of the sample
+stream in real recordings. The autocorrelation of the raw stream peaks at lag
+100 (r = 0.95), the band count, with harmonics at 200, 300 and 400: all bands
+of a pixel are stored together. The autocorrelation of one extracted band
+plane peaks at lag 480 (r = 0.99), the image height, against r = 0.43 at lag
+640, the width: pixels run down columns, not across rows.
 
 An earlier version of this vignette said the layout and the wavelength axis
 had been validated against the Suite's own `_RGB-Image.png` export. That
@@ -486,10 +509,11 @@ comparison was withdrawn. The exported image may carry labels or
 margins. Establish registration independently. The nominal wavelength
 axis is an assumption of the convenience reader.
 
-This matters because the failure mode is silent. `array()` recycles without
-complaint, so a reader with the wrong dimensions or sample type still returns a
-full-size cube; it is simply noise. `tivis_read_header()` therefore checks the
-file size against the header and refuses to guess.
+An incorrect specification of the dimensions or sample type can go undetected.
+As `array()` recycles values silently, the reader still returns a cube of the
+expected size although its contents are noise. For this reason,
+`tivis_read_header()` checks the file size against the header and does not
+guess the format.
 
 ## Where this fits
 

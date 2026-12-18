@@ -1,5 +1,8 @@
 # tivis.r (development version)
 
+* `tivis_band_coverage()` separates missing samples in each band from
+  those inside a registered region. Unknown membership stays explicit.
+
 * `tivis_calibration_audit()` reports missing evidence and common QA pixels.
   A raw pair needs overlapping masks. Bare recordings can bind reviewed
   axes without borrowing logs. Explicit Absorbance and RawLinear log entries
