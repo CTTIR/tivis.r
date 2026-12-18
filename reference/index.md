@@ -15,6 +15,8 @@ archive can be surveyed without touching the samples.
   : Explicit SpecCube layout and bounded reads
 - [`tivis_numeric_support()`](https://cttir.github.io/tivis.r/reference/tivis_numeric_support.md)
   : Numeric support for a native SpecCube window
+- [`tivis_band_coverage()`](https://cttir.github.io/tivis.r/reference/tivis_band_coverage.md)
+  : Locate gaps in native spectra and count affected region samples
 - [`tivis_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
   [`tivis_verify_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)
   [`tivis_read_reference()`](https://cttir.github.io/tivis.r/reference/tivis_reference.md)

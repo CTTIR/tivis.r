@@ -329,6 +329,42 @@ each pixel because its spectrum occupies contiguous bytes. The
 6,144-byte payload count excludes the header and metadata. Tiling limits
 the working array and makes the denominator visible.
 
+### Check every band before summarising a region
+
+A missing strip in one band can change which pixels contribute to a
+spectrum. Register the mask in window coordinates first. Here the top
+two rows are outside the region and one membership decision is missing.
+
+``` r
+
+piece <- tivis_read_window(tivis_example_file(), 1:10, 1:12, c(3, 1, 2))
+region <- matrix(TRUE, 10, 12)
+region[1:2, ] <- FALSE
+region[3, 1] <- NA
+coverage <- tivis_band_coverage(piece, region)
+coverage$bands
+#>   band pixels valid unknown nonfinite selected selected_valid selected_unknown
+#> 1    3    120   120       0         0       95             95                0
+#> 2    1    120   120       0         0       95             95                0
+#> 3    2    120   120       0         0       95             95                0
+#>   selected_nonfinite
+#> 1                  0
+#> 2                  0
+#> 3                  0
+coverage$unknown_membership
+#> [1] 1
+table(coverage$selected_complete, useNA = "always")
+#> 
+#> TRUE <NA> 
+#>   95   25
+```
+
+Compare `nonfinite` across the window with `selected_nonfinite` inside
+the region. Use the same complete pixels across bands for a common
+denominator. A region with no selected pixels cannot support a mean. The
+count of complete spectra addresses numerical availability only. Review
+acquisition conditions and calibration separately.
+
 ## Acquisition metadata
 
 The Suite writes an INI-style log with German section names, `latin1`

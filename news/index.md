@@ -2,6 +2,10 @@
 
 ## tivis.r (development version)
 
+- [`tivis_band_coverage()`](https://cttir.github.io/tivis.r/reference/tivis_band_coverage.md)
+  separates missing samples in each band from those inside a registered
+  region. Unknown membership stays explicit.
+
 - [`tivis_calibration_audit()`](https://cttir.github.io/tivis.r/reference/tivis_calibration_audit.md)
   reports missing evidence and common QA pixels. A raw pair needs
   overlapping masks. Bare recordings can bind reviewed axes without
