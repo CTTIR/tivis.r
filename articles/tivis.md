@@ -6,9 +6,10 @@
 [tivis.r](https://github.com/CTTIR/tivis.r) ·
 [Suite](https://github.com/CTTIR/hyperloom)
 
-Read a small scan, check its coordinate order and compare two regions.
-The bundled recording supports three exercises on region selection,
-tiled reads and independent quality evidence.
+For the comparison of two regions, first read a small scan and verify
+the order of its coordinates. The bundled recording supports three
+exercises on region selection, tiled reads and independent quality
+evidence.
 
 The Diaspective Vision TIVITA Suite writes each capture as a directory
 containing a binary `*_SpecCube.dat` cube, a `*_meta.log` acquisition
@@ -17,8 +18,8 @@ record, and a set of PNG parameter maps the Suite computed itself.
 compiled code, which is the main practical difference from its Cubert
 counterpart, `cuvis.r`.
 
-Everything below runs against a small example recording bundled with the
-package, so it works without access to clinical data.
+All examples use the small recording supplied with the package and can
+be run without access to clinical data.
 
 ``` r
 
@@ -29,9 +30,9 @@ basename(f)
 
 ## Inspecting before reading
 
-A full TIVITA cube is roughly 123 MB. When surveying an archive you
-rarely want the samples, so read the header alone — it is a 12-byte read
-regardless of file size.
+A full TIVITA cube is roughly 123 MB. For an initial survey of the
+archive, the samples are rarely required. Reading the header alone
+requires a 12-byte read irrespective of file size.
 
 ``` r
 
@@ -297,9 +298,9 @@ change.](tivis_files/figure-html/display-pair-1.png)
 par(op)
 ```
 
-Use a tiled walk to calculate a mean without keeping the whole cube.
-Edge tiles contain fewer pixels. Returning a sum and count for each tile
-gives every supported pixel equal weight. The function checks
+Calculate the mean tile by tile to avoid retaining the entire cube in
+memory. Edge tiles contain fewer pixels. Returning a sum and count for
+each tile gives every supported pixel equal weight. The function checks
 acquisition context between callbacks. A changed log interrupts the
 walk.
 
@@ -332,8 +333,9 @@ the working array and makes the denominator visible.
 ### Check every band before summarising a region
 
 A missing strip in one band can change which pixels contribute to a
-spectrum. Register the mask in window coordinates first. Here the top
-two rows are outside the region and one membership decision is missing.
+spectrum. Register the mask in window coordinates first. In this
+example, the first two rows lie outside the region and one membership
+decision is missing.
 
 ``` r
 
@@ -450,9 +452,10 @@ Their standard uncertainties are stored in native order. Select them
 with `w$reference$uncertainty_nm[w$bands]`. The example has no quality
 mask and no multiplier. An absent mask remains unknown.
 
-Use the source digest to request the correct calibration records. Here
-the reviewed certificate resolves the wavelength axis. The other
-requirements remain visible even after verification.
+Use the source digest to request the correct calibration records. The
+wavelength axis in this example is determined from the reviewed
+certificate. The other requirements remain visible even after
+verification.
 
 ``` r
 
@@ -538,10 +541,11 @@ pattern.](tivis_files/figure-html/external-change-1.png)
 par(op)
 ```
 
-The two means describe different regions. Their difference tells us how
-sensitive this summary is to the specified exclusion. It does not show
-that the exported pixels are defective. A changed mask should invalidate
-the binding even if the image and log still match.
+The two means describe different regions. The difference between the two
+estimates indicates the sensitivity of the summary to the specified
+exclusion. It does not show that the exported pixels are defective. A
+changed mask should invalidate the binding even if the image and log
+still match.
 
 ``` r
 
@@ -603,13 +607,13 @@ tivis_with_record(inventory[1L, ], function(path) {
 
 ## A note on the format
 
-The layout implemented here was determined empirically, by measuring the
-periodicity of the sample stream of real recordings. The autocorrelation
-of the raw stream peaks at lag 100 (r = 0.95), the band count, with
-harmonics at 200, 300 and 400: all bands of a pixel are stored together.
-The autocorrelation of one extracted band plane peaks at lag 480 (r =
-0.99), the image height, against r = 0.43 at lag 640, the width: pixels
-run down columns, not across rows.
+The layout was determined empirically from the periodicity of the sample
+stream in real recordings. The autocorrelation of the raw stream peaks
+at lag 100 (r = 0.95), the band count, with harmonics at 200, 300 and
+400: all bands of a pixel are stored together. The autocorrelation of
+one extracted band plane peaks at lag 480 (r = 0.99), the image height,
+against r = 0.43 at lag 640, the width: pixels run down columns, not
+across rows.
 
 An earlier version of this vignette said the layout and the wavelength
 axis had been validated against the Suite’s own `_RGB-Image.png` export.
