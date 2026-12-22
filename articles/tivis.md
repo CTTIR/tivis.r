@@ -2,6 +2,9 @@
 
 ![tivis.r logo](figures/logo.svg)![tivis.r logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889970` is reserved for `tivis.r` and
+will resolve after publication.
+
 **CTTIR · Hyperspectral imaging** ·
 [tivis.r](https://github.com/CTTIR/tivis.r) ·
 [Suite](https://github.com/CTTIR/hyperloom)
